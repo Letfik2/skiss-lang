@@ -1,6 +1,6 @@
 # skiss-lang
 
-`skiss` is a programming language pet-project. Skiss is Swedish for "sketch".
+`skiss` is a programming language pet-project. "Skiss" is the Swedish for "sketch", named with the hope that the language will be effortless to use.
 
 ## Language description and philosophy
 

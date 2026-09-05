@@ -1,0 +1,67 @@
+# Language Specification
+
+This directory is canonical home of maintained skiss language specification. Migration phase 3 mechanically copied all authoritative rules and explanations into Draft chapters. Material remains unreconciled and may contain duplication or incomplete interactions until later phases.
+
+## Authority during migration
+
+Until a topic is migrated, reviewed, and explicitly promoted here, authority remains with:
+
+1. [`syntax_v2.md`](../archive/syntax_v2.md) for syntax and terminology;
+2. [`foundational_architecture_v5.md`](../archive/foundational_architecture_v5.md) for architecture and semantics, subject to later decisions in syntax v2;
+3. [`migration_guide.md`](../migration_guide.md) for reconciliation and migration process.
+
+A chapter becomes authoritative only for topics that its status block marks as reviewed. Phase 3 migration alone does not supersede archived source authority. Historical source versions remain non-authoritative context.
+
+## Chapters
+
+| Chapter | Status | Applies to |
+| --- | --- | --- |
+| [1. Conformance and Notation](01-conformance-and-notation.md) | Draft | Common, Semantic dialect, Representation dialect, Bridge, Toolchain |
+| [2. Lexical Structure](02-lexical-structure.md) | Draft | Common, Representation dialect |
+| [3. Syntactic Grammar](03-syntactic-grammar.md) | Draft | Common, Semantic dialect, Representation dialect, Bridge, Toolchain |
+| [4. Names, Modules, and Programs](04-names-modules-and-programs.md) | Draft | Common, Bridge, Toolchain |
+| [5. Types and Static Semantics](05-types-and-static-semantics.md) | Draft | Common, Semantic dialect, Representation dialect |
+| [6. Expressions and Execution](06-expressions-and-execution.md) | Draft | Common, Semantic dialect |
+| [7. Callables, Effects, and Errors](07-callables-effects-and-errors.md) | Draft | Common, Bridge |
+| [8. Ownership, Lifetimes, and State](08-ownership-lifetimes-and-state.md) | Draft | Common, Bridge |
+| [9. Generics, Operations, and Units](09-generics-operations-and-units.md) | Draft | Common, Toolchain |
+| [10. Concurrency](10-concurrency.md) | Draft | Common, Toolchain |
+| [11. Representation Dialect and Bridge](11-representation-dialect-and-bridge.md) | Draft | Common, Semantic dialect, Representation dialect, Bridge, Toolchain |
+
+Read chapters in numeric order for their primary dependency flow. Each chapter also links directly to other owning chapters where cross-feature behavior will be defined.
+
+## Chapter status contract
+
+Every chapter must begin with:
+
+```text
+Status: Draft | Reviewable | Implementable
+Authority: Normative | Non-normative
+Applies to: Common | Semantic dialect | Representation dialect | Bridge | Toolchain
+Last reconciled from: source document and section
+Open items: identifiers or None
+```
+
+- **Draft:** structure or substance remains unsettled.
+- **Reviewable:** intended behavior is present, but gaps or interactions may remain.
+- **Implementable:** included syntax, static semantics, dynamic semantics, and diagnostics are sufficient to implement and test.
+
+Status describes specification readiness, not compiler progress.
+
+## Migration registries
+
+- [`Source map`](appendices/source-map.md) — complete source-unit coverage, migration status, exact primary destinations, and secondary indexes.
+- [`Terminology`](appendices/terminology.md) — canonical vocabulary and historical spellings.
+- [`Open items`](appendices/open-items.md) — unresolved, deferred, excluded, and resolved specification work.
+- [`Design conflicts`](../design/conflicts.md) — unresolved semantic conflicts only.
+- [`Implementation blockers`](../implementation/blockers.md) — views of open items that prevent specified readiness.
+
+Secondary destinations must cross-reference the one owning destination recorded in the source map. They must not duplicate normative rules.
+
+## Reference appendices
+
+- [`Grammar Summary`](appendices/grammar-summary.md) — derived consolidated grammar index; chapter 3 remains canonical.
+- [`Keywords and Operators`](appendices/keywords-and-operators.md) — derived token and operator index.
+- [`Predefined Entities`](appendices/predefined-entities.md) — derived index of language and host-provided entities.
+
+These Draft appendices derive only from migrated canonical chapters and create no independent normative rules.

@@ -1,0 +1,55 @@
+# Terminology Registry
+
+This registry records canonical migration vocabulary and source spellings. Definitions summarize authoritative sources for indexing; they do not replace future normative chapter definitions.
+
+## Fields
+
+- **ID:** stable topic identifier.
+- **Canonical term:** spelling used by maintained documentation.
+- **Meaning:** migration-level summary of established intent.
+- **Historical/source spelling:** spelling to normalize when examples or prose migrate.
+- **Applies to:** dialect or boundary.
+- **Owner:** planned specification chapter.
+- **Evidence:** authoritative source section or confirmed reconciliation rule.
+
+## Terms
+
+| ID | Canonical term | Meaning | Historical/source spelling | Applies to | Owner | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| TERM-CALLABLE-001 | `MAPPING` | Total deterministic callable over explicit inputs, without observable ambient effects. | `VALUE` | Common | SPEC-07 | [Migration guide §2.1](../../migration_guide.md#21-current-sources), [syntax v2: Callables](../../archive/syntax_v2.md#callables) |
+| TERM-CALLABLE-002 | `WITHIN` | Callable that may observe or modify explicitly supplied caller state without ambient dependencies. | `LOCAL` | Common | SPEC-07 | [Migration guide §2.1](../../migration_guide.md#21-current-sources), [syntax v2: Callables](../../archive/syntax_v2.md#callables) |
+| TERM-CALLABLE-003 | `BEYOND` | Callable that may observe or affect declared resources beyond explicit inputs. | `EXTERNAL` | Common | SPEC-07 | [Migration guide §2.1](../../migration_guide.md#21-current-sources), [syntax v2: Callables](../../archive/syntax_v2.md#callables) |
+| TERM-CALLABLE-004 | callable literal | Anonymous, explicitly typed callable value without implicit lexical capture. | anonymous lambda | Common | SPEC-07 | [Migration guide §2.1](../../migration_guide.md#21-current-sources), [syntax v2: Callables](../../archive/syntax_v2.md#callables) |
+| TERM-TYPE-001 | `str` | Fundamental semantic string type with canonical Unicode semantics. | `string` | Common | SPEC-05 | [syntax v2: Foundational keywords](../../archive/syntax_v2.md#foundational-keywords), [architecture v5: Strings](../../archive/foundational_architecture_v5.md#strings) |
+| TERM-ACCESS-001 | `mut` | Source qualifier granting mutable access where otherwise permitted. | `mutable` | Common | SPEC-08 | [syntax v2: Ownership, access, rebindability](../../archive/syntax_v2.md#ownership-access-rebindability) |
+| TERM-ACCESS-002 | const access | Default access mode permitting observation but not semantic mutation through that access path. | explicit `const` spelling in architecture examples | Common | SPEC-08 | [syntax v2: Ownership, access, rebindability](../../archive/syntax_v2.md#ownership-access-rebindability), [architecture v5: Access state](../../archive/foundational_architecture_v5.md#access-state) |
+| TERM-FAILURE-001 | `crash` | Unrecoverable failure operation; `assert` condition failure produces it. | `panic` | Common | SPEC-07 | [syntax v2: Unrecoverable failure](../../archive/syntax_v2.md#unrecoverable-failure), [architecture v5: Panic and assertions](../../archive/foundational_architecture_v5.md#panic-and-assertions) |
+| TERM-SUM-001 | `variant` | Nominal named closed sum whose alternatives remain concrete types rather than named fields or wrappers. | named sum | Common | SPEC-05 | [Migration guide §2.1](../../migration_guide.md#21-current-sources), [syntax v2: Sums](../../archive/syntax_v2.md#sums) |
+| TERM-OPERATION-001 | `OPERATION` | Expression-level semantic transformation with `MAPPING`-level requirements and no inherent callable materialization boundary. | provisional semantic operation | Common | SPEC-09 | [syntax v2: Declared OPERATIONs](../../archive/syntax_v2.md#declared-operations), [architecture v5: Semantic Operations](../../archive/foundational_architecture_v5.md#semantic-operations-operators-and-general-guarantees) |
+| TERM-DOMAIN-001 | domain | Compiler-understood set of valid values carried as semantic type information. | range, constraint | Common | SPEC-05 | [syntax v2: Domains](../../archive/syntax_v2.md#domains), [architecture v5: First-Class Value Domains](../../archive/foundational_architecture_v5.md#first-class-value-domains) |
+| TERM-UNIT-001 | unit | Static description of how a numeric quantity of a dimension is expressed; source qualification uses `u[...]`. | `unit m` examples | Common | SPEC-09 | [syntax v2: Units](../../archive/syntax_v2.md#units-and-unit-conversions), [architecture v5: Units](../../archive/foundational_architecture_v5.md#units-and-dimensional-analysis) |
+| TERM-TUPLE-001 | temporary tuple | Unnamed comma-separated temporary aggregate used to transfer multiple values; it has no named tuple declaration form. | parenthesized anonymous struct | Common | SPEC-05 | [Migration guide §2.1](../../migration_guide.md#21-current-sources), [syntax v2: Tuples](../../archive/syntax_v2.md#tuples) |
+| TERM-SEMANTICS-001 | semantic identity | Observable meaning that determines when values are semantically the same, independent of unconstrained storage choices. | value identity | Semantic dialect | SPEC-01 | [architecture v5: Core principles](../../archive/foundational_architecture_v5.md#core-principles) |
+| TERM-REPRESENTATION-001 | representation | Physical width, encoding, layout, address, ABI, and related storage properties exposed only when selected through representation semantics. | low-level representation | Representation dialect | SPEC-11 | [architecture v5: Low-Level / Representation Layer](../../archive/foundational_architecture_v5.md#low-level--representation-layer) |
+| TERM-GUARANTEE-001 | guarantee | Compiler-understood semantic fact that must be established before type checking, optimization, or verification may exploit it. | law, algebraic guarantee | Common | SPEC-09 | [architecture v5: General semantic guarantees and laws](../../archive/foundational_architecture_v5.md#general-semantic-guarantees-and-laws), [syntax v2: Guarantees and Laws](../../archive/syntax_v2.md#guarantees-and-laws) |
+| TERM-OWNERSHIP-001 | ownership | Persistent authority responsible for a value's lifetime and deterministic cleanup; unique by default and shared explicitly. | memory ownership | Common | SPEC-08 | [architecture v5: Ownership state](../../archive/foundational_architecture_v5.md#ownership-state) |
+| TERM-STATE-001 | state refinement | Flow-sensitive narrowing of established value state, including sum alternative, domain, initialization, ownership, and typestate. | typestate refinement | Common | SPEC-08 | [architecture v5: State refinement](../../archive/foundational_architecture_v5.md#state-refinement) |
+| TERM-RESOURCE-001 | resource | Compiler-known identity describing possible ambient effects of `BEYOND` callables; compositions are positive and transitive. | external resource domain | Common | SPEC-07 | [syntax v2: Resources](../../archive/syntax_v2.md#resources), [architecture v5: External Resource Refinement](../../archive/foundational_architecture_v5.md#external-resource-refinement) |
+| TERM-DIALECT-001 | semantic dialect | Source dialect where physical representation remains primarily compiler-controlled. | semantic-first dialect | Semantic dialect | SPEC-11 | [architecture v5: Low-Level / Representation Layer](../../archive/foundational_architecture_v5.md#low-level--representation-layer) |
+| TERM-DIALECT-002 | representation dialect | Source dialect where physical representation may be part of programmer-visible contract. | representation-first dialect, low-level layer | Representation dialect | SPEC-11 | [architecture v5: Low-Level / Representation Layer](../../archive/foundational_architecture_v5.md#low-level--representation-layer) |
+| TERM-BRIDGE-001 | bridge | Explicit boundary that maps values and establishes guarantees between semantic and representation dialects. | semantic/representation boundary | Bridge | SPEC-11 | [architecture v5: Semantic/representation bridge](../../archive/foundational_architecture_v5.md#semanticrepresentation-bridge) |
+| TERM-MODULE-001 | module | Declared semantic namespace and initial implementation-authority boundary; distinct from source layout and packaging. | implementation group | Common | SPEC-04 | [syntax v2: Projects, Packages, and Modules](../../archive/syntax_v2.md#projects-packages-and-modules), [architecture v5: Modules and implementation groups](../../archive/foundational_architecture_v5.md#modules-and-implementation-groups) |
+| TERM-PACKAGE-001 | package | Build root selecting semantic modules and their transitive `use` closure. | artifact/build unit | Toolchain | SPEC-04 | [syntax v2: Projects, Packages, and Modules](../../archive/syntax_v2.md#projects-packages-and-modules) |
+| TERM-PROJECT-001 | project | Development and build environment binding project-local module names to declared modules and source locations. | project environment | Toolchain | SPEC-04 | [syntax v2: Projects, Packages, and Modules](../../archive/syntax_v2.md#projects-packages-and-modules) |
+
+## Historical source files
+
+Earlier source versions are indexed only at file level:
+
+- [`syntax_v1.md`](../../archive/syntax_v1.md)
+- [`foundational_architecture_v1.md`](../../archive/foundational_architecture_v1.md)
+- [`foundational_architecture_v2.md`](../../archive/foundational_architecture_v2.md)
+- [`foundational_architecture_v3.md`](../../archive/foundational_architecture_v3.md)
+- [`foundational_architecture_v4.md`](../../archive/foundational_architecture_v4.md)
+
+They may explain evolution but cannot establish current terminology.
