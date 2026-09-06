@@ -326,6 +326,8 @@ Both dialects and their boundary are in specification scope. Individual low-leve
 
 ### Phase 0 — Preserve sources
 
+Status: **Complete**.
+
 - Move all existing versioned documents into `docs/archive/`.
 - Add archive authority rules.
 - Do not edit archived documents.
@@ -333,6 +335,8 @@ Both dialects and their boundary are in specification scope. Individual low-leve
 Completion condition: all source versions are preserved and discoverable.
 
 ### Phase 1 — Build indexes and registries
+
+Status: **Complete**.
 
 - Create `specification/README.md`, `design/README.md`, and `implementation/README.md`.
 - Create terminology, conflict, deferred-item, and implementation-blocker registries.
@@ -342,6 +346,8 @@ Completion condition: every source section has a target chapter and every known 
 
 ### Phase 2 — Create chapter skeletons
 
+Status: **Complete**.
+
 - Add chapter purposes, scopes, dependencies, and planned subsections.
 - Mark dialect applicability explicitly.
 - Add cross-links before duplicating shared concepts.
@@ -349,6 +355,8 @@ Completion condition: every source section has a target chapter and every known 
 Completion condition: the complete intended specification can be navigated even though sections remain incomplete.
 
 ### Phase 3 — Mechanical migration
+
+Status: **Complete**.
 
 - Move current rules and explanations into their target chapters.
 - Update examples to syntax-v2 terminology.
@@ -360,12 +368,14 @@ Completion condition: all current authoritative content appears in the new struc
 
 ### Phase 4 — Reconcile and normalize
 
+Status: **Complete**. Chapters remain Draft and Phase 5 blockers remain open.
+
 - Resolve terminology drift.
 - Apply confirmed later decisions from syntax v2.
 - Remove duplicated normative rules by choosing one owning chapter and cross-linking from others.
 - Separate normative behavior from rationale and implementation ideas.
 
-Completion condition: no known contradiction remains unmarked.
+Completion condition: every authoritative source unit is classified and normalized, semantic supersessions have decision records, and no unresolved `CONF-*` entry remains.
 
 ### Phase 5 — Close implementation blockers
 

@@ -3,10 +3,10 @@
 > Status: Draft<br>
 > Authority: Normative<br>
 > Applies to: Common, Bridge<br>
-> Last reconciled from: Not reconciled — phase 3 mechanical migration complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`, `OPEN-EXEC-004`, `OPEN-BRIDGE-002`, `OPEN-RESOURCE-001`, `OPEN-EXEC-003`, `OPEN-TYPE-001`, `OPEN-GUARANTEE-002`
+> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
+> Open items: `OPEN-SCOPE-001`, `OPEN-EXEC-004`, `OPEN-BRIDGE-002`, `OPEN-RESOURCE-001`, `OPEN-RESOURCE-002`, `OPEN-EXEC-003`, `OPEN-TYPE-001`, `OPEN-GUARANTEE-002`
 
-This document contains mechanically migrated source material. Phase 4 reconciliation and normalization remain pending.
+Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Define callable contracts, callable values, effect/resource boundaries, recovera
 
 ## Scope
 
-This chapter will cover `MAPPING`, `WITHIN`, and `BEYOND`; higher-order callable values; declared resources; error domains; `try`; `?!`; and `crash`. General closure syntax and implicit lexical capture remain outside established scope.
+This chapter covers `MAPPING`, `WITHIN`, and `BEYOND`; higher-order callable values; declared resources; error domains; `try`; `?!`; and `crash`. General closure syntax and implicit lexical capture remain outside established scope.
 
 ## Dependencies and owning references
 
@@ -24,12 +24,12 @@ This chapter will cover `MAPPING`, `WITHIN`, and `BEYOND`; higher-order callable
 - [Ownership, Lifetimes, and State](08-ownership-lifetimes-and-state.md) owns state and access passed through calls.
 - [Representation Dialect and Bridge](11-representation-dialect-and-bridge.md) owns boundary transfer and trusted host behavior.
 
-## Mechanically migrated material
+## Reconciled specification
 
-Material below preserves established rules and explanations from current authoritative sources. Source-to-destination traceability lives only in the [source map](appendices/source-map.md). Reconciliation, deduplication, and completeness work remain for later phases.
+Rules below reconcile established syntax and semantics from current authoritative sources. Source anchors preserve traceability through the [source map](appendices/source-map.md). Unless labeled otherwise, rule statements are normative; examples are illustrative, and implementation freedom permits only behavior-preserving choices.
 
 <a id="migrated-src-syn-callable-001"></a>
-### Callables
+### Callable syntax and values
 
 General form:
 
@@ -74,7 +74,7 @@ Callable values are ordinary semantic values and can be passed, returned, or sto
 ---
 
 <a id="migrated-src-syn-error-001"></a>
-### Errors
+### Error-type syntax
 
 Errors; specific type `error`. Can be general or specify possible values through `<ErrorA, ErrorB, ErrorC, ...>`
 ```
@@ -84,14 +84,14 @@ error<SensorFailure, OutOfRange>
 ---
 
 <a id="migrated-src-syn-failure-001"></a>
-### Failure
+### Failure categories
 
-Failure behavior separates recoverable error values from unrecoverable `crash`, as defined in following migrated sections.
+Failure behavior separates recoverable error values from unrecoverable `crash`, as defined in the following sections.
 
 Related open items: [`OPEN-EXEC-003`](appendices/open-items.md#open-exec-003--cleanup-on-exit-paths), [`OPEN-EXEC-004`](appendices/open-items.md#open-exec-004--failure-and-return-completion-behavior).
 
 <a id="migrated-src-syn-recoverable-failure-001"></a>
-### Recoverable failure
+### Recoverable-failure syntax
 
 Recoverable failures are ordinary `error` values. Error domains can restrict which registered error identities are possible:
 
@@ -120,7 +120,7 @@ config: Config = try loadConfig(path)
 ```
 
 <a id="migrated-src-syn-unrecoverable-failure-001"></a>
-### Unrecoverable failure
+### Unrecoverable-failure syntax
 
 Unrecoverable failure uses `crash`. `assert` is shorthand for conditional crash:
 
@@ -154,7 +154,7 @@ Compare with `try`.
 Related open items: [`OPEN-EXEC-004`](appendices/open-items.md#open-exec-004--failure-and-return-completion-behavior).
 
 <a id="migrated-src-syn-resource-001"></a>
-### Resources
+### Resource declaration syntax
 
 Resources are declared at top level and may compose other resources or resource-associated semantic capabilities/types:
 
@@ -184,7 +184,7 @@ Resource composition is positive and transitive; the compiler uses overlapping c
 Related open items: [`OPEN-RESOURCE-001`](appendices/open-items.md#open-resource-001--resource-instances-and-access-modes).
 
 <a id="migrated-src-arch-error-handling-001"></a>
-### Error handling and propagation
+### Recoverable-failure semantics
 
 Because errors are ordinary values, ordinary refinement handles them:
 ```
@@ -193,7 +193,7 @@ result = parse(text)
 if result is error {
     ...
 } else {
-    // result refined to AST
+    -- result refined to AST
 }
 ```
 
@@ -219,7 +219,7 @@ The compiler checks that every propagated error belongs to the enclosing callabl
 Related open items: [`OPEN-EXEC-004`](appendices/open-items.md#open-exec-004--failure-and-return-completion-behavior).
 
 <a id="migrated-src-arch-panic-001"></a>
-### Crash and assertions
+### Crash and assertion semantics
 
 Recoverable errors and unrecoverable program failure are intentionally separate.
 
@@ -244,19 +244,19 @@ MAPPING divide(a: real, b: real) -> real {
 ```
 Instead:
 ```
-MAPPING divide(a: real, b: real [!=0]) -> real
+MAPPING divide(a: real, b: real d{(, 0) | (0,)}) -> real
 ```
 or:
 ```
 MAPPING divide(a: real, b: real)
-    -> real | error [DivideByZero]
+    -> real | error<DivideByZero>
 ```
 preserves the contract.
 
 ---
 
 <a id="migrated-src-arch-callable-interaction-001"></a>
-### Interaction With Callable Kinds
+### Callable effect semantics
 
 Memory and ownership semantics are shared across all callable kinds, but what may be observed differs by callable type.
 
@@ -268,7 +268,7 @@ A `MAPPING` callable may internally allocate, mutate, move, and reuse storage wh
 For example:
 
 ```text
-MAPPING sort(data: unique mut T[N]) -> T[N]
+MAPPING sort(unique mut data: ?T[N]) -> T[N]
 ```
 
 may consume uniquely owned storage, sort it destructively, and return the same physical storage while remaining semantically a value transformation.
@@ -281,7 +281,7 @@ Allocator choice may act as placement context rather than a hidden semantic inpu
 A `WITHIN` callable may access or mutate caller-visible state when that state is explicitly represented in its arguments or owned callable state.
 
 ```text
-WITHIN sort(data: mut T[N])
+WITHIN sort(mut data: T[N])
 ```
 
 ordinary invocation temporarily provides mutable access to the caller's array.
@@ -291,7 +291,7 @@ If the callable instead requires persistent ownership, uniqueness, or sharing, t
 <a id="migrated-src-arch-external-callable-001"></a>
 ### `BEYOND`
 
-An `BEYOND` callable follows the same ownership and allocator rules but may additionally interact with ambient resources or state declared by its external contract.
+A `BEYOND` callable follows the same ownership and allocator rules but may additionally interact with ambient resources or state declared by its external contract.
 
 ---
 
@@ -308,8 +308,8 @@ x: MAPPING(int) -> int = f
 
 The callable value and its invocation are distinct:
 ```
-f       // callable value
-f(x)    // invocation
+f       -- callable value
+f(x)    -- invocation
 ```
 
 Callable values may therefore be passed to other callables, stored in aggregates, selected at runtime, returned, and otherwise used as ordinary values where their semantic type permits it.
@@ -326,9 +326,9 @@ MAPPING apply(
 
 Higher-order callables allow generic algorithms to preserve callable guarantees instead of erasing behavior behind an untyped function pointer. For example:
 ```
-MAPPING map[T, U, N](
-    f: MAPPING(T) -> U,
-    data: T[N]
+MAPPING map(
+    f: MAPPING(?T) -> ?U,
+    data: ?T[N]
 ) -> U[N]
 ```
 knows that every invocation of `f` is total, deterministic, and free of observable ambient effects, and the compiler may exploit that information normally.
@@ -346,7 +346,7 @@ A callable may substitute for another when it:
 - requires no stronger guarantees from its inputs; and
 - provides no weaker guarantees through its callable behavior or outputs.
 
-For example, a callable that accepts `real [0,10]` can satisfy a requirement that only promises to call it with `real [0,5]`, while the reverse is not valid. A callable returning `real [0,5]` may satisfy a requirement for `real [0,10]` because its result guarantee is stronger.
+For example, a callable that accepts `real d[0, 10]` can satisfy a requirement that only promises to call it with `real d[0, 5]`, while the reverse is not valid. A callable returning `real d[0, 5]` may satisfy a requirement for `real d[0, 10]` because its result guarantee is stronger.
 
 The same rule applies to callable kind, domains, ownership/access requirements, typestate, error domains, and additional established semantic guarantees required by the target callable contract. Callable compatibility therefore does not require a separate ad-hoc overload-ranking or variance system beyond the semantic guarantees already present in the types.
 
@@ -385,7 +385,7 @@ Related open items: [`OPEN-RESOURCE-001`](appendices/open-items.md#open-resource
 <a id="migrated-src-arch-resource-inference-001"></a>
 ### Resource inference and declared limits
 
-An `BEYOND` callable's inferred resource set is the transitive union of external resources reached through its implementation.
+A `BEYOND` callable's inferred resource set is the transitive union of external resources reached through its implementation.
 
 For example:
 ```
@@ -405,7 +405,7 @@ Merely accepting or manipulating a resource-associated semantic type does not it
 
 A declared resource set acts as an allowed upper-bound contract:
 ```
-BEYOND[filesystem] load_config(...)
+BEYOND<filesystem> loadConfig(...)
 ```
 promises that the callable uses no external resource outside the declared set. If its implementation or transitive callees introduce `network`, compilation fails until the public contract is consciously widened.
 
@@ -418,7 +418,7 @@ Related open items: [`OPEN-RESOURCE-001`](appendices/open-items.md#open-resource
 
 External resources cannot be completely represented or independently verified by the semantic language. At some trusted implementation/low-level boundary, primitive operations must accurately declare which external resource they interact with. The compiler can then propagate those effects rigorously through ordinary semantic code.
 
-The standard library should provide a conservative canonical vocabulary for fundamental resources such as filesystem, network, clock, process/environment, terminal, and randomness where appropriate. Third-party integrations should prefer composition of those common foundations rather than inventing unrelated parallel resource identities. The vocabulary may be expanded when real external systems cannot be represented conservatively by existing foundations.
+A conservative canonical vocabulary for fundamental resources such as filesystem, network, clock, process/environment, terminal, and randomness remains deferred under [`OPEN-RESOURCE-002`](appendices/open-items.md#open-resource-002--canonical-fundamental-resource-inventory). Until resolved, libraries must not assume an unlisted identity is predefined.
 
 No read/write or const/mutable refinement of an external resource is assumed initially. An operation that appears to be a read may still mutate external state through access timestamps, logging, caches, transactions, auditing, or behavior outside the language's control. Stronger resource guarantees may be added only when the external contract genuinely establishes them.
 
@@ -430,4 +430,4 @@ Related open items: [`OPEN-GUARANTEE-002`](appendices/open-items.md#open-guarant
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter have been mechanically migrated. Chapter remains **Draft** until Phase 4 reconciliation and later implementation-blocker closure.
+All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.

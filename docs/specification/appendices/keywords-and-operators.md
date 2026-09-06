@@ -3,9 +3,9 @@
 > Status: Draft<br>
 > Authority: Non-normative derived reference<br>
 > Canonical owners: [Lexical Structure](../02-lexical-structure.md), [Expressions and Execution](../06-expressions-and-execution.md), [Generics, Operations, and Units](../09-generics-operations-and-units.md)<br>
-> Last reconciled from: Not reconciled — phase 3 mechanical migration complete
+> Last reconciled from: phase 4 reconciled specification
 
-This appendix indexes tokens already present in migrated canonical chapters. It does not reserve unlisted words or define missing lexical rules.
+This appendix derives its inventory from owning chapters. It does not reserve unlisted words or define missing lexical rules.
 
 ## Fundamental and declaration words
 
@@ -14,6 +14,8 @@ Established fundamental names are `bool`, `error`, `none`, `int`, `real`, and `s
 Established control, ownership, and modifier words include `if`, `else`, `while`, `completed`, `broken`, `switch`, `case`, `otherwise`, `match`, `for`, `in`, `is`, `return`, `try`, `crash`, `assert`, `concurrent`, `task`, `lock`, `move`, `copy`, `share`, `release`, `shared`, `unique`, `mut`, `final`, `public`, and `private`.
 
 Representation numeric type names currently established are `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `f16`, `f32`, and `f64`. Raw-storage, pointer, layout, packing, ABI, and calling-convention vocabulary remains open.
+
+Additional numeric widths are deferred under [`OPEN-REPRESENTATION-007`](open-items.md#open-representation-007--additional-numeric-widths).
 
 ## Expression operators
 
@@ -45,6 +47,8 @@ Higher precedence binds more tightly.
 | `?` | Bind previously unbound generic components |
 
 `|` and `&` are not Boolean operators. Bitwise operator inventory remains deferred to representation dialect; see [`OPEN-REPRESENTATION-006`](open-items.md#open-representation-006--bitwise-operator-inventory).
+
+Compound and in-place operators are unavailable; see [`OPEN-OPERATOR-001`](open-items.md#open-operator-001--compound-and-in-place-operators).
 
 ## Lexical gaps
 

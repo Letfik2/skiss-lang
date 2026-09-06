@@ -3,10 +3,10 @@
 > Status: Draft<br>
 > Authority: Normative<br>
 > Applies to: Common, Semantic dialect<br>
-> Last reconciled from: Not reconciled — phase 3 mechanical migration complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`, `OPEN-CONVERSION-001`, `OPEN-EXEC-001`, `OPEN-EXEC-002`, `OPEN-EXEC-003`, `OPEN-EXEC-004`, `OPEN-REPRESENTATION-006`, `OPEN-TYPE-002`, `OPEN-LEX-003`, `OPEN-PARSER-001`, `OPEN-PARSER-002`
+> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
+> Open items: `OPEN-SCOPE-001`, `OPEN-CONVERSION-001`, `OPEN-EXEC-001`, `OPEN-EXEC-002`, `OPEN-EXEC-003`, `OPEN-EXEC-004`, `OPEN-NUMERIC-001`, `OPEN-STRING-001`, `OPEN-OPERATOR-001`, `OPEN-REPRESENTATION-006`, `OPEN-TYPE-002`, `OPEN-LEX-003`, `OPEN-PARSER-001`, `OPEN-PARSER-002`
 
-This document contains mechanically migrated source material. Phase 4 reconciliation and normalization remain pending.
+Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Define expression meaning, execution order, binding and assignment behavior, con
 
 ## Scope
 
-This chapter will define observable execution semantics. Callable contracts, ownership authority, and representation-boundary behavior remain in their owning chapters.
+This chapter defines observable execution semantics. Callable contracts, ownership authority, and representation-boundary behavior remain in their owning chapters.
 
 ## Dependencies and owning references
 
@@ -24,9 +24,9 @@ This chapter will define observable execution semantics. Callable contracts, own
 - [Callables, Effects, and Errors](07-callables-effects-and-errors.md) owns invocation contracts and failure categories.
 - [Ownership, Lifetimes, and State](08-ownership-lifetimes-and-state.md) owns authority, lifetime, and cleanup obligations.
 
-## Mechanically migrated material
+## Reconciled specification
 
-Material below preserves established rules and explanations from current authoritative sources. Source-to-destination traceability lives only in the [source map](appendices/source-map.md). Reconciliation, deduplication, and completeness work remain for later phases.
+Rules below reconcile established syntax and semantics from current authoritative sources. Source anchors preserve traceability through the [source map](appendices/source-map.md). Unless labeled otherwise, rule statements are normative; examples are illustrative, and implementation freedom permits only behavior-preserving choices.
 
 <a id="migrated-src-syn-operators-001"></a>
 ### Operators
@@ -320,14 +320,14 @@ Related open items: [`OPEN-CONVERSION-001`](appendices/open-items.md#open-conver
 Iteration ranges are provided by the same syntax as ranges; no separate syntax or type for ranges. This range also becomes a semantic constraint:
 ```
 for i in [0,N) {
-	// i: int [0,N)
+	-- i: int d[0,N)
 }
 ```
 
-Not every domain is iterable. `real [0, 1]` is not inherently a finite range, and therefore not iterable.
+Not every domain is iterable. `real d[0, 1]` is not inherently a finite range, and therefore not iterable.
 
 ---
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter have been mechanically migrated. Chapter remains **Draft** until Phase 4 reconciliation and later implementation-blocker closure.
+All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.

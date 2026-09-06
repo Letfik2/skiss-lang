@@ -3,10 +3,10 @@
 > Status: Draft<br>
 > Authority: Normative<br>
 > Applies to: Common, Semantic dialect, Representation dialect, Bridge, Toolchain<br>
-> Last reconciled from: Not reconciled — phase 3 mechanical migration complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`, `OPEN-ENTRY-001`, `OPEN-GUARANTEE-002`, `OPEN-REPRESENTATION-001`, `OPEN-REPRESENTATION-002`, `OPEN-REPRESENTATION-003`, `OPEN-REPRESENTATION-004`, `OPEN-BRIDGE-001`, `OPEN-BRIDGE-002`, `OPEN-REPRESENTATION-005`, `OPEN-REPRESENTATION-006`, `OPEN-OWNERSHIP-004`, `OPEN-MODULE-001`, `OPEN-MODULE-003`, `OPEN-EXEC-002`
+> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
+> Open items: `OPEN-SCOPE-001`, `OPEN-ENTRY-001`, `OPEN-GUARANTEE-002`, `OPEN-REPRESENTATION-001`, `OPEN-REPRESENTATION-002`, `OPEN-REPRESENTATION-003`, `OPEN-REPRESENTATION-004`, `OPEN-REPRESENTATION-005`, `OPEN-REPRESENTATION-006`, `OPEN-REPRESENTATION-007`, `OPEN-REPRESENTATION-008`, `OPEN-BRIDGE-001`, `OPEN-BRIDGE-002`, `OPEN-OWNERSHIP-004`, `OPEN-ALLOCATOR-001`, `OPEN-MODULE-001`, `OPEN-MODULE-003`, `OPEN-EXEC-002`, `OPEN-DIALECT-001`
 
-This document contains mechanically migrated source material. Phase 4 reconciliation and normalization remain pending.
+Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Define relationship between common core and representation dialect plus explicit
 
 ## Scope
 
-This chapter will cover representation-visible types and storage, low-level facilities, host boundaries, and both bridge directions. Common language rules remain owned by earlier chapters.
+This chapter covers representation-visible types and storage, low-level facilities, host boundaries, and both bridge directions. Common language rules remain owned by earlier chapters.
 
 ## Dependencies and owning references
 
@@ -27,19 +27,19 @@ This chapter will cover representation-visible types and storage, low-level faci
 - [Generics, Operations, and Units](09-generics-operations-and-units.md) owns guarantees.
 - [Concurrency](10-concurrency.md) owns structured concurrency.
 
-## Mechanically migrated material
+## Reconciled specification
 
-Material below preserves established rules and explanations from current authoritative sources. Source-to-destination traceability lives only in the [source map](appendices/source-map.md). Reconciliation, deduplication, and completeness work remain for later phases.
+Rules below reconcile established syntax and semantics from current authoritative sources. Source anchors preserve traceability through the [source map](appendices/source-map.md). Unless labeled otherwise, rule statements are normative; examples are illustrative, and implementation freedom permits only behavior-preserving choices.
 
 <a id="migrated-src-arch-representation-layer-001"></a>
-### Low-Level / Representation Layer
+### Representation layer and dialect boundary
 
 The language family is divided into two source dialects with different responsibilities:
 
-- a **semantic-first dialect**, intended for ordinary application and library programming;
-- a **representation-first dialect**, intended for cases where physical representation is itself part of the required contract.
+- a **semantic dialect**, intended for ordinary application and library programming;
+- a **representation dialect**, intended for cases where physical representation is itself part of the required contract.
 
-The two dialects share the same compiler, tooling, module/package ecosystem, build system, and output artifacts. They are separate source dialects rather than unrelated languages, and should use distinct file types so that representation-level code and trust boundaries are immediately visible in a codebase.
+The two dialects share the same compiler, tooling, module/package ecosystem, build system, and output artifacts. They are separate source dialects rather than unrelated languages. They require distinguishable source files, but exact file types and selection rules remain open.
 
 The central distinction is:
 
@@ -51,12 +51,12 @@ The representation dialect exists only where such information is genuinely requi
 
 Representation-level code should be kept as narrow as practical. Once physical representation ceases to be part of the problem, implementation should return to the semantic dialect.
 
-Related open items: [`OPEN-REPRESENTATION-001`](appendices/open-items.md#open-representation-001--raw-bytes-and-explicit-encodings), [`OPEN-REPRESENTATION-002`](appendices/open-items.md#open-representation-002--raw-pointers-and-addresses), [`OPEN-REPRESENTATION-003`](appendices/open-items.md#open-representation-003--alignment-layout-and-packing), [`OPEN-REPRESENTATION-004`](appendices/open-items.md#open-representation-004--abi-and-calling-conventions), [`OPEN-REPRESENTATION-005`](appendices/open-items.md#open-representation-005--low-level-concurrency-primitives).
+Related open items: [`OPEN-DIALECT-001`](appendices/open-items.md#open-dialect-001--dialect-file-selection), [`OPEN-REPRESENTATION-001`](appendices/open-items.md#open-representation-001--raw-bytes-and-explicit-encodings), [`OPEN-REPRESENTATION-002`](appendices/open-items.md#open-representation-002--raw-pointers-and-addresses), [`OPEN-REPRESENTATION-003`](appendices/open-items.md#open-representation-003--alignment-layout-and-packing), [`OPEN-REPRESENTATION-004`](appendices/open-items.md#open-representation-004--abi-and-calling-conventions), [`OPEN-REPRESENTATION-005`](appendices/open-items.md#open-representation-005--low-level-concurrency-primitives).
 
 <a id="migrated-src-arch-shared-core-001"></a>
 ### Shared language core
 
-The dialects share most of the language's semantic architecture.
+This subsection is a non-normative summary. The owning chapters linked under [Dependencies and owning references](#dependencies-and-owning-references) define these concepts. The dialects share most of the language's semantic architecture.
 
 The following concepts retain the same meaning in both:
 
@@ -84,13 +84,13 @@ This shared core is important: the representation dialect is not intended to dis
 For example:
 
 ```text
-MAPPING swap_endian(x: u32) -> u32
+MAPPING swapEndian(x: u32) -> u32
 ```
 
 can still be a genuine `MAPPING`, and:
 
 ```text
-length: u32 [0,4096]
+length: u32 d[0, 4096]
 ```
 
 still benefits from ordinary domain reasoning.
@@ -102,7 +102,7 @@ Likewise, a low-level resource such as an OS handle may still obey the same owne
 
 The largest deliberate difference between the dialects is the numeric and representation type system.
 
-Shared semantic values such as:
+Shared semantic types such as:
 
 ```text
 bool
@@ -111,6 +111,8 @@ none
 ```
 
 remain available in both dialects.
+
+`none` is the same singleton type and sole value in both dialects.
 
 The semantic dialect additionally provides representation-abstracted values such as:
 
@@ -125,9 +127,9 @@ and does not expose exact representation types.
 The representation dialect instead provides representation-specific values such as:
 
 ```text
-i8 / i16 / i32 / ...
-u8 / u16 / u32 / ...
-f16 / f32 / f64 / ...
+i8 / i16 / i32 / i64
+u8 / u16 / u32 / u64
+f16 / f32 / f64
 ```
 
 together with additional representation concepts such as:
@@ -141,16 +143,17 @@ alignment
 layout
 packing
 calling conventions
-volatile access
 ABI definitions
 ```
+
+The listed integer and floating-point widths are the required portable baseline. Additional `iN`, `uN`, and `fN` widths are unavailable until specified. Volatile access is likewise unavailable until its operations and guarantees are specified.
 
 Exact representation values therefore belong to the representation dialect. If exact physical representation is semantically relevant to a piece of code, that code belongs on the representation side of the language boundary.
 
 Representation types still participate in the normal semantic type system. For example:
 
 ```text
-x: u16 [0,1000]
+x: u16 d[0, 1000]
 ```
 
 states both a representation guarantee and a value-domain guarantee.
@@ -163,7 +166,7 @@ duration: f32 u[ms]
 
 may be physically identical to another `f32` while still carrying a different semantic unit contract.
 
-Related open items: [`OPEN-REPRESENTATION-001`](appendices/open-items.md#open-representation-001--raw-bytes-and-explicit-encodings), [`OPEN-REPRESENTATION-002`](appendices/open-items.md#open-representation-002--raw-pointers-and-addresses), [`OPEN-REPRESENTATION-003`](appendices/open-items.md#open-representation-003--alignment-layout-and-packing), [`OPEN-REPRESENTATION-004`](appendices/open-items.md#open-representation-004--abi-and-calling-conventions).
+Related open items: [`OPEN-REPRESENTATION-001`](appendices/open-items.md#open-representation-001--raw-bytes-and-explicit-encodings), [`OPEN-REPRESENTATION-002`](appendices/open-items.md#open-representation-002--raw-pointers-and-addresses), [`OPEN-REPRESENTATION-003`](appendices/open-items.md#open-representation-003--alignment-layout-and-packing), [`OPEN-REPRESENTATION-004`](appendices/open-items.md#open-representation-004--abi-and-calling-conventions), [`OPEN-REPRESENTATION-007`](appendices/open-items.md#open-representation-007--additional-numeric-widths), [`OPEN-REPRESENTATION-008`](appendices/open-items.md#open-representation-008--volatile-access).
 
 <a id="migrated-src-arch-representation-values-001"></a>
 ### Semantic values in the representation dialect
@@ -225,7 +228,7 @@ Semantic code uses allocator contexts as lifetime and placement contracts:
 }
 ```
 
-Representation code may additionally implement allocator strategies or construct allocator abstractions from low-level mechanisms such as:
+As implementation freedom, representation code may implement allocator strategies from low-level mechanisms such as:
 
 ```text
 memory mappings
@@ -239,7 +242,7 @@ GPU memory
 
 The low-level dialect therefore receives the primitives needed to implement allocator behavior, while the semantic allocator contract itself remains shared.
 
-Related open items: [`OPEN-BRIDGE-002`](appendices/open-items.md#open-bridge-002--cross-bridge-lifetime-cleanup-failure-and-resource-transfer).
+Related open items: [`OPEN-ALLOCATOR-001`](appendices/open-items.md#open-allocator-001--allocator-construction-contract), [`OPEN-BRIDGE-002`](appendices/open-items.md#open-bridge-002--cross-bridge-lifetime-cleanup-failure-and-resource-transfer).
 
 <a id="migrated-src-arch-rep-concurrency-001"></a>
 ### Concurrency
@@ -248,8 +251,8 @@ The structured concurrency model remains available unchanged in the representati
 
 ```text
 concurrent {
-    task: f(x)
-    task: g(y)
+    task f(x)
+    task g(y)
 }
 ```
 
@@ -276,7 +279,7 @@ Related open items: [`OPEN-REPRESENTATION-005`](appendices/open-items.md#open-re
 <a id="migrated-src-arch-rep-modules-001"></a>
 ### Modules and visibility
 
-Modules and visibility have the same semantics in both dialects.
+This subsection is a non-normative summary of [Names, Modules, and Programs](04-names-modules-and-programs.md). Modules and visibility have the same semantics in both dialects.
 
 In particular, representation code does not gain universal privileged access merely because it belongs to the low-level dialect. `internal` and other visibility boundaries continue to restrict access to representation details, external capabilities, and trusted implementation machinery.
 
@@ -287,14 +290,14 @@ Related open items: [`OPEN-MODULE-001`](appendices/open-items.md#open-module-001
 <a id="migrated-src-arch-rep-resources-001"></a>
 ### Resources
 
-Resources belong to the language family rather than to either dialect.
+This subsection is a non-normative summary of [Callables, Effects, and Errors](07-callables-effects-and-errors.md). Resources belong to the language family rather than to either dialect.
 
 The same globally registered resource identities and compositions may therefore be referenced from both semantic and representation code.
 
 A representation implementation may establish a fundamental external effect such as:
 
 ```text
-BEYOND[network]
+BEYOND<network>
 ```
 
 and that effect propagates normally through bridge and semantic call graphs.
@@ -306,7 +309,7 @@ Resource refinement therefore does not reset or change meaning when crossing bet
 <a id="migrated-src-arch-rep-testing-001"></a>
 ### Testing and compile-time evaluation
 
-The native testing system applies equally to both dialects.
+This subsection is a non-normative summary of the owning testing and evaluation rules. The native testing system applies equally to both dialects.
 
 Representation implementations, bridges, and semantic interfaces may all have directly associated tests and test suites. Dependency-aware testing should understand relationships across dialect boundaries so that changes in representation implementations can invalidate both their own tests and relevant semantic-interface tests.
 
@@ -362,7 +365,7 @@ representation:
     u32
         ↓
 semantic:
-    int [0,1000]
+    int d[0, 1000]
 ```
 
 does not mean that the semantic integer permanently remains physically represented as a `u32`.
@@ -373,7 +376,7 @@ Likewise, crossing downward:
 
 ```text
 semantic:
-    int [0,1000]
+    int d[0, 1000]
         ↓
 representation:
     u32
@@ -401,10 +404,10 @@ u32
 into:
 
 ```text
-int [0,100]
+int d[0, 100]
 ```
 
-requires the `[0,100]` guarantee to be established.
+requires the `d[0, 100]` guarantee to be established.
 
 If the external source may produce values outside that domain, the bridge must check, prove, or otherwise handle the invalid case through the ordinary error system.
 
@@ -462,8 +465,8 @@ Errors and error handling remain common between dialects.
 Representation-level APIs may use raw failure encodings such as numeric return codes, sentinel values, foreign error structures, or platform-specific mechanisms, but these may be mapped into ordinary:
 
 ```text
-error [...]
-T | error [...]
+error<...>
+T | error<...>
 try
 crash
 ```
@@ -504,15 +507,15 @@ The intended architecture is therefore:
               │                     │
       SEMANTIC DIALECT      REPRESENTATION DIALECT
 
-          int                 i8/u8/...
-          real<P>             f32/f64/...
-          str              explicit encodings
+          int             i8/i16/i32/i64, u8/u16/u32/u64
+          real<P>                 f16/f32/f64
+          str                  explicit encodings
                               raw memory
                               pointers/addresses
                               layout/alignment
                               ABI
-                              volatile
-                              atomics
+                              volatile (deferred)
+                              atomics (deferred)
                               foreign primitives
               │                     │
               └──────── BRIDGE ─────┘
@@ -528,4 +531,4 @@ Related open items: [`OPEN-BRIDGE-001`](appendices/open-items.md#open-bridge-001
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter have been mechanically migrated. Chapter remains **Draft** until Phase 4 reconciliation and later implementation-blocker closure.
+All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.

@@ -3,8 +3,8 @@
 > Status: Draft<br>
 > Authority: Normative<br>
 > Applies to: Common, Semantic dialect, Representation dialect, Bridge, Toolchain<br>
-> Last reconciled from: Not reconciled — phase 3 mechanical migration complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`, `OPEN-LEX-001`, `OPEN-LEX-002`, `OPEN-LEX-003`, `OPEN-PARSER-001`, `OPEN-PARSER-002`, `OPEN-REPRESENTATION-006`
+> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
+> Open items: `OPEN-SCOPE-001`, `OPEN-LEX-001`, `OPEN-LEX-002`, `OPEN-LEX-003`, `OPEN-PARSER-001`, `OPEN-PARSER-002`, `OPEN-ALLOCATOR-001`, `OPEN-DIALECT-001`, `OPEN-REPRESENTATION-006`, `OPEN-REPRESENTATION-007`
 
 This chapter consolidates syntax fragments already established by authoritative sources. It does not invent missing productions or resolve ambiguities. Complete concrete grammar remains Phase 5 work.
 
@@ -30,7 +30,7 @@ name := manifest_expression
 [visibility] KIND<kind-parameters> name(arguments) -> result-type
 struct Name { ... }
 interface Name { ... }
-variant Name { ... }
+variant Name = Type | Type
 enum Name { ... }
 error Name { ... }
 resource name { ... }
@@ -38,9 +38,10 @@ unit_dimension Name { ... }
 unit Name: Dimension { ... }
 OPERATION symbol(arguments) -> result-type { ... }
 test name { ... }
-guarantee Name(...) { ... }
-module Name { ... }
-package Name { ... }
+guarantee name(...) { ... }
+module name
+use name, name
+package name { ... }
 project Name { ... }
 entry<environment> BEYOND<resources> name() { ... }
 ```
@@ -62,6 +63,8 @@ T[dimensions]
 T | U | none | error<ErrorName>
 MAPPING(T, U) -> R
 T s<state-axis: State>
+?T
+?T <- Interface
 ```
 
 Named closed sums use `variant`. Comma-only temporary tuples are unnamed temporary aggregates:
@@ -89,7 +92,8 @@ expression to u[unit-expression]
 move expression
 copy expression
 share expression
-allocator @ Type(arguments)
+@allocator { ... }
+expression @allocator
 expression, expression
 ```
 
@@ -142,7 +146,8 @@ move value
 copy value
 share value
 release value
-allocator @ Type(arguments)
+@allocator { ... }
+expression @allocator
 ```
 
 ## Concurrency forms
@@ -163,7 +168,7 @@ lock value {
 }
 ```
 
-Task-domain parentheses, failure behavior, cancellation, cleanup, and nested synchronization remain unresolved where linked from chapter 10.
+Task-domain parentheses and nested `lock` regions are established syntax. Failure, cancellation, cleanup, ordering, reentrancy, safety, and deadlock semantics remain open where linked from chapter 10.
 
 ## Representation and bridge forms
 
@@ -175,4 +180,4 @@ Known invalid forms remain invalid where source rules say so. Exact parser recov
 
 ## Migration state
 
-All syntax-v2 sections appear as primary migrated material in their owning feature chapters and as secondary destinations in [source map](appendices/source-map.md). This chapter remains **Draft** until complete lexical and concrete grammar work closes parser blockers.
+All syntax-v2 sections are reconciled in their owning feature chapters and indexed here as recorded by the [source map](appendices/source-map.md). This chapter remains **Draft** until complete lexical and concrete grammar work closes parser blockers.

@@ -3,10 +3,10 @@
 > Status: Draft<br>
 > Authority: Normative<br>
 > Applies to: Common, Bridge, Toolchain<br>
-> Last reconciled from: Not reconciled — phase 3 mechanical migration complete; see source map<br>
+> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
 > Open items: `OPEN-SCOPE-001`, `OPEN-NAME-001`, `OPEN-MODULE-001`, `OPEN-MODULE-002`, `OPEN-MODULE-003`, `OPEN-PACKAGE-001`, `OPEN-ENTRY-001`
 
-This document contains mechanically migrated source material. Phase 4 reconciliation and normalization remain pending.
+Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Define name identity and lookup, visibility, module boundaries, build organizati
 
 ## Scope
 
-This chapter will cover source-level namespaces and program composition. Compiler artifact formats and package publication may remain deferred.
+This chapter covers source-level namespaces and program composition. Compiler artifact formats and package publication remain deferred where registered.
 
 ## Dependencies and owning references
 
@@ -23,12 +23,12 @@ This chapter will cover source-level namespaces and program composition. Compile
 - [Callables, Effects, and Errors](07-callables-effects-and-errors.md) owns resource and error behavior.
 - [Representation Dialect and Bridge](11-representation-dialect-and-bridge.md) owns host and ABI mappings.
 
-## Mechanically migrated material
+## Reconciled specification
 
-Material below preserves established rules and explanations from current authoritative sources. Source-to-destination traceability lives only in the [source map](appendices/source-map.md). Reconciliation, deduplication, and completeness work remain for later phases.
+Rules below reconcile established syntax and semantics from current authoritative sources. Source anchors preserve traceability through the [source map](appendices/source-map.md). Unless labeled otherwise, rule statements are normative; examples are illustrative, and implementation freedom permits only behavior-preserving choices.
 
 <a id="migrated-src-syn-visibility-access-001"></a>
-### Visibility-limited access
+### Visibility-limited access syntax
 
 Mutability can be limited to an authority narrower than read visibility using a `<visibility>` parameter:
 
@@ -44,7 +44,7 @@ Mutation authority must be equal to or narrower than visibility; for example, `p
 ---
 
 <a id="migrated-src-syn-entry-001"></a>
-### Program entry
+### Program-entry syntax and boundary
 
 `entry` modifies an ordinary callable kind to mark a valid root of semantic execution:
 
@@ -67,7 +67,7 @@ Returning from an `entry` exits that semantic execution path back to the host bo
 Related open items: [`OPEN-ENTRY-001`](appendices/open-items.md#open-entry-001--host-entry-environment-mappings).
 
 <a id="migrated-src-syn-visibility-001"></a>
-### Visibility
+### Visibility syntax
 
 There are three states of visibility, modified through two keywords:
 ```
@@ -79,7 +79,7 @@ private    -- defining entity only
 ---
 
 <a id="migrated-src-syn-module-001"></a>
-### Projects, Packages, and Modules
+### Projects, packages, and modules
 
 A `module` is a semantic language concept defining namespace/name resolution, the default module visibility boundary, and semantic dependencies:
 
@@ -89,9 +89,9 @@ module geometry
 use math, advanced_math
 ```
 
-A semantic module may span multiple files. Files with the same declared module name in the same source directory contribute to the same module; different module names may also exist in the same directory. Physical directory identity participates in module identity so unrelated projects cannot inject declarations merely by reusing a module name.
+A semantic module may span multiple files. Each contributing file must explicitly declare the module. Files with the same declared module name in the same source directory contribute to one module; same-name declarations in another directory identify another module. A directory may contain files declaring different modules.
 
-A module's `use` declarations resolve through the project environment, independently of which package later builds the module.
+A module's `use` declarations resolve project-local names through the project environment, independently of which package later builds the module. Project source locations expose modules for `use` and resolve collisions; they do not replace per-file module declarations.
 
 A `package` is a build root over the semantic-module dependency graph. Its selected roots automatically include their transitive `use` closure:
 
@@ -154,7 +154,7 @@ Project
 Related open items: [`OPEN-MODULE-001`](appendices/open-items.md#open-module-001--name-lookup-and-use-resolution), [`OPEN-PACKAGE-001`](appendices/open-items.md#open-package-001--publication-and-version-management).
 
 <a id="migrated-src-syn-testing-001"></a>
-### Testing
+### Test declaration syntax
 
 Tests can be added to a callable or type for unit tests. A `module` can declare internal integration tests, with internal visibility. `package` and `project` can declare their own integration test files to test the module functionality, without internal visibility.
 
@@ -185,7 +185,7 @@ package engine {
 }
 
 -- Project tests cover interactions/configuration across packages.
-project game_engine {
+project GameEngine {
     ...
 
     tests {
@@ -199,7 +199,7 @@ Tests are omitted from ordinary artifacts per default.
 ---
 
 <a id="migrated-src-arch-visibility-modules-001"></a>
-### Visibility, Modules, and Implementation Authority
+### Visibility and implementation authority
 
 Visibility answers **who may establish access** to a declaration or member. It is separate from access state, which answers **what that authority may do**.
 
@@ -236,9 +236,9 @@ would permit the wider implementation group to inspect a field while reserving m
 This avoids requiring trivial getter methods merely to express read-only public access, and preserves the existing const-access/`mut`-access model rather than encoding mutability into special visibility keywords.
 
 <a id="migrated-src-arch-module-groups-001"></a>
-### Modules and implementation groups
+### Module authority and physical organization
 
-A module is primarily a semantic/organizational grouping and a likely initial implementation-authority boundary for `internal` visibility. Membership should be explicitly declared rather than inferred from physical source-file or directory layout.
+A module is a semantic namespace and the initial implementation-authority boundary for internal visibility. Membership requires each file's explicit `module` declaration; directory identity scopes merging of same-name declarations as defined above.
 
 The language should distinguish several concepts that many systems conflate:
 ```
@@ -252,9 +252,9 @@ These may align by convention, but they are not semantically identical.
 
 In particular, "this collection of declarations forms one idea or implementation subsystem" is distinct from "these sources are compiled, versioned, and published together". A package/artifact/build unit may contain several modules, and module boundaries should not be defined merely by which files happen to be packaged together.
 
-Initially a module may also serve as the `internal` authority boundary for simplicity, while preserving the architectural distinction so a future explicit authority group could compose multiple modules if a concrete need appears.
+Module authority remains distinct in concept from packaging and physical source organization. A future authority group spanning modules is unavailable and tracked separately.
 
-Exact module/package syntax, linkage, separate compilation, and how resource definitions attach to modules versus types/operations remain implementation-design questions rather than settled foundational semantics.
+Syntax v2 settles current module, package, and project declaration forms. Name lookup, linkage, separate compilation, and broader authority groups remain linked open work.
 
 ---
 
@@ -312,4 +312,4 @@ The architecture should therefore invest in making semantic information reusable
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter have been mechanically migrated. Chapter remains **Draft** until Phase 4 reconciliation and later implementation-blocker closure.
+All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.

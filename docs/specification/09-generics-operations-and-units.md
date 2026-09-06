@@ -3,10 +3,10 @@
 > Status: Draft<br>
 > Authority: Normative<br>
 > Applies to: Common, Toolchain<br>
-> Last reconciled from: Not reconciled — phase 3 mechanical migration complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`, `OPEN-GENERIC-001`, `OPEN-GENERIC-002`, `OPEN-GENERIC-003`, `OPEN-GENERIC-004`, `OPEN-GENERIC-005`, `OPEN-GUARANTEE-001`, `OPEN-GUARANTEE-002`, `OPEN-META-001`, `OPEN-META-002`, `OPEN-NAME-001`
+> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
+> Open items: `OPEN-SCOPE-001`, `OPEN-GENERIC-001`, `OPEN-GENERIC-002`, `OPEN-GENERIC-003`, `OPEN-GENERIC-004`, `OPEN-GENERIC-005`, `OPEN-GUARANTEE-001`, `OPEN-GUARANTEE-002`, `OPEN-META-001`, `OPEN-META-002`, `OPEN-NAME-001`, `OPEN-OPERATOR-001`
 
-This document contains mechanically migrated source material. Phase 4 reconciliation and normalization remain pending.
+Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Define generic binding and inference, semantic operations, guarantees, compile-t
 
 ## Scope
 
-This chapter will cover established generic and semantic mechanisms plus explicit initial exclusions. It will not invent general reflection, macros, or proof facilities during skeleton creation.
+This chapter covers established generic and semantic mechanisms plus explicit exclusions. General reflection, macros, and proof facilities remain unavailable where registered.
 
 ## Dependencies and owning references
 
@@ -23,12 +23,12 @@ This chapter will cover established generic and semantic mechanisms plus explici
 - [Expressions and Execution](06-expressions-and-execution.md) owns expression evaluation and conversions.
 - [Callables, Effects, and Errors](07-callables-effects-and-errors.md) owns callable contracts used by operations and conversions.
 
-## Mechanically migrated material
+## Reconciled specification
 
-Material below preserves established rules and explanations from current authoritative sources. Source-to-destination traceability lives only in the [source map](appendices/source-map.md). Reconciliation, deduplication, and completeness work remain for later phases.
+Rules below reconcile established syntax and semantics from current authoritative sources. Source anchors preserve traceability through the [source map](appendices/source-map.md). Unless labeled otherwise, rule statements are normative; examples are illustrative, and implementation freedom permits only behavior-preserving choices.
 
 <a id="migrated-src-syn-generic-001"></a>
-### Generics
+### Generic binding syntax
 
 Core idea:
 - Struct-level generics are declared explicitly in the declaration header.
@@ -225,6 +225,10 @@ unit Meter: Length {
 unit Kilometer: Length {
     symbol = km
 
+    OPERATION toBase(value: real u[km]) -> real u[m] {
+        ...
+    }
+
     OPERATION fromBase(value: real u[m]) -> real u[km] {
         ...
     }
@@ -248,7 +252,7 @@ The `base` declaration may therefore reference the unit declaration that follows
 
 Compound unit expressions follow the same dimensional algebra, for example `u[m/s]` and `u[m^2]`.
 
-The compiler derives the inverse base conversion where it can establish it; otherwise an explicit reverse operation is required. Conversion relationships participate in the ordinary guarantee system.
+The standard point-conversion hooks are `toBase` and `fromBase`. The compiler may derive an omitted inverse only when established guarantees prove that derivation valid; otherwise both hooks are required. Conversion relationships participate in the ordinary guarantee system.
 
 Related open items: [`OPEN-NAME-001`](appendices/open-items.md#open-name-001--declaration-order-and-forward-references), [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarantee-001--mechanically-checked-proof-syntax).
 
@@ -274,13 +278,21 @@ difference + difference   -> difference
 
 while rejecting operations such as `point + point` when they are semantically invalid.
 
-Unit declarations use `fromBase` for ordinary/point conversion. Where the corresponding difference conversion is not the same transform, they provide `fromBaseDiff`; otherwise the compiler may derive it from the established conversion guarantees.
+Unit declarations use `toBase` and `fromBase` for ordinary/point conversion. Where difference conversion is distinct, they use `toBaseDiff` and `fromBaseDiff`. The compiler may omit and derive an inverse hook only when established guarantees permit it.
 
 ```text
 unit Celsius: Temperature {
     symbol = °C
 
+    OPERATION toBase(value: real u[°C]) -> real u[K] {
+        ...
+    }
+
     OPERATION fromBase(value: real u[K]) -> real u[°C] {
+        ...
+    }
+
+    OPERATION toBaseDiff(value: real u[°C]<diff>) -> real u[K]<diff> {
         ...
     }
 
@@ -335,7 +347,7 @@ guarantee inverse(toK(real u[°C]), toC(real u[K]))
 
 These target expressions identify semantic declarations; they are not runtime invocations.
 
-Explicit mechanically checked proof syntax remains TBD:
+Explicit mechanically checked proof syntax is unavailable pending [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarantee-001--mechanically-checked-proof-syntax):
 
 ```text
 guarantee associative(MyStruct + MyStruct) {
@@ -348,7 +360,7 @@ Tests may provide evidence for a guarantee but do not establish compiler-exploit
 Related open items: [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarantee-001--mechanically-checked-proof-syntax), [`OPEN-GUARANTEE-002`](appendices/open-items.md#open-guarantee-002--trusted-axiom-policy).
 
 <a id="migrated-src-arch-generics-001"></a>
-### Generics
+### Generic semantics and scope
 
 Generics parameterize existing semantic concepts rather than introducing a separate compile-time metaprogramming system.
 
@@ -360,7 +372,7 @@ The initial generic system supports:
 - domain constraints on generic values;
 - relationships between generic values where those relationships are already expressible through the domain system.
 
-Exact syntax remains provisional.
+Syntax v2 establishes explicit generic headers for structs and inline `?` binding for callable generics. The inference algorithm and advanced generic facilities remain open.
 
 Related open items: [`OPEN-GENERIC-001`](appendices/open-items.md#open-generic-001--exact-generic-inference-algorithm), [`OPEN-GENERIC-002`](appendices/open-items.md#open-generic-002--associated-types-and-values), [`OPEN-GENERIC-003`](appendices/open-items.md#open-generic-003--arbitrary-compile-time-predicates), [`OPEN-GENERIC-004`](appendices/open-items.md#open-generic-004--specialization-hierarchies), [`OPEN-GENERIC-005`](appendices/open-items.md#open-generic-005--variadic-generic-parameter-packs).
 
@@ -378,9 +390,7 @@ struct Vector[T] {
 or:
 
 ```text
-MAPPING first[T, N: int [>0]](
-    items: T[N]
-) -> T
+MAPPING first(items: ?T[N d(0,)]) -> T
 ```
 
 `T` stands for a concrete semantic type. When instantiated, the concrete type retains its full semantic information, including domains, ownership properties, callable contracts, typestate, and other established guarantees.
@@ -395,7 +405,7 @@ Related open items: [`OPEN-GENERIC-001`](appendices/open-items.md#open-generic-0
 A generic type may be constrained by one or more interfaces:
 
 ```text
-MAPPING area[T: Shape](value: T) -> real
+MAPPING area(value: ?T <- Shape) -> real
 ```
 
 Inside the generic declaration, the compiler may rely only on guarantees established by the declared constraint.
@@ -403,7 +413,7 @@ Inside the generic declaration, the compiler may rely only on guarantees establi
 For example:
 
 ```text
-MAPPING larger[T](a: T, b: T) -> T
+MAPPING larger(a: ?T, b: T) -> T
 ```
 
 is invalid if comparison has not been established for arbitrary `T`.
@@ -411,7 +421,7 @@ is invalid if comparison has not been established for arbitrary `T`.
 Instead:
 
 ```text
-MAPPING larger[T: Ordered](a: T, b: T) -> T
+MAPPING larger(a: ?T <- Ordered, b: T) -> T
 ```
 
 is valid if `Ordered` provides the required comparison contract.
@@ -436,16 +446,16 @@ A declaration may also introduce semantic values:
 or values constrained by domains:
 
 ```text
-[N: int [>0]]
+[N: int d(0,)]
 ```
 
 These parameters may participate in ordinary semantic type relationships:
 
 ```text
 struct Matrix[
-    T: Numeric,
-    M: int [>0],
-    N: int [>0]
+    T <- Numeric,
+    M: int d(0,),
+    N: int d(0,)
 ] {
     data: T[M,N]
 }
@@ -454,7 +464,7 @@ struct Matrix[
 Relational constraints may reuse the normal domain system:
 
 ```text
-[M: int [>0], N: int [>= M]]
+[M: int d(0,), N: int d[M,)]
 ```
 
 This avoids introducing a separate "const generic" system. Generic values are ordinary compiler-tracked semantic values used parametrically.
@@ -464,9 +474,7 @@ They need not always be compile-time constants. A symbolic value may be known on
 For example, a runtime-known array length `N` may still participate in:
 
 ```text
-MAPPING transform[T, U, N](
-    input: T[N]
-) -> U[N]
+MAPPING transform(input: ?T[N]) -> ?U[N]
 ```
 
 without requiring a separately generated implementation for every possible value of `N`.
@@ -509,13 +517,9 @@ Generic parameters may depend on one another where that relationship can be expr
 For example:
 
 ```text
-MAPPING combine[
-    T,
-    M: int [>0],
-    N: int [>= M]
-](
-    a: T[M],
-    b: T[N]
+MAPPING combine(
+    a: ?T[M d(0,)],
+    b: ?T[N d[M,)]
 ) -> ...
 ```
 
@@ -552,21 +556,23 @@ Related open items: [`OPEN-GENERIC-004`](appendices/open-items.md#open-generic-0
 <a id="migrated-src-arch-generic-scope-001"></a>
 ### Initial scope
 
-The initial generic system should remain deliberately small.
+The initial generic system should remain deliberately small. Struct declarations use explicit headers; callable declarations bind generics inline with `?`.
 
-It includes conceptually:
+Struct headers include forms such as:
 
 ```text
 [T]
-[T: Interface]
+[T <- Interface]
 
 [N: int]
-[N: int [>0]]
+[N: int d(0,)]
 
-[M: int [>0], N: int [>= M]]
+[M: int d(0,), N: int d[M,)]
 ```
 
 and combinations of those forms.
+
+Callable declarations express the corresponding bindings inline, for example `value: ?T <- Interface` and `items: ?T[N d(0,)]`.
 
 This is intended to be sufficient for generic collections, numerical structures, algorithms, structural arrays, and other standard-library abstractions.
 
@@ -587,7 +593,7 @@ A `MAPPING` computation whose semantic inputs are known at compile time may be e
 
 Conceptually:
 ```
-MAPPING factorial(n: int [>=0]) -> int
+MAPPING factorial(n: int d[0,)) -> int
 
 x: int = factorial(10)
 ```
@@ -670,13 +676,15 @@ Matrix[M,N] * Matrix[N,P]  -> Matrix[M,P]
 
 Mixed-type arithmetic does not require an artificial conversion to a common representation when an explicit nominal operation between the semantic types is established.
 
-In-place spellings such as `+=` may mutate their destination, but should preserve the corresponding value-operation semantics and may be lowered destructively where permitted.
+Compound or in-place operator spellings such as `+=` are unavailable until their inventory and state semantics are specified.
 
 Operator applicability must be unambiguous from established type information. The language should not introduce elaborate overload ranking to guess between multiple unrelated meanings.
 
 Operator spelling, precedence, and parsing remain language-defined. Overloading changes the semantic operation associated with existing operators; it does not permit arbitrary new symbolic syntax or user-defined precedence.
 
 Comparison capabilities follow the same general model. Equality and ordering are distinct semantic capabilities; a type may support meaningful equality without defining a total ordering.
+
+Related open items: [`OPEN-OPERATOR-001`](appendices/open-items.md#open-operator-001--compound-and-in-place-operators).
 
 <a id="migrated-src-arch-guarantees-001"></a>
 ### General semantic guarantees and laws
@@ -706,7 +714,7 @@ A **law** is a semantic guarantee expressing a relationship between values, invo
 
 Guarantees attach directly to the specific semantics they describe. They may be domain-constrained where the property holds only for established input domains, and they do not imply unrelated guarantees. For example, an operation may be invertible without being linear, or associative without being commutative.
 
-Like all semantic guarantees, these properties must be established rather than trusted as unchecked assertions. Built-in entities may have compiler-specified guarantees; others may later be established through compiler reasoning, derivation from known guarantees, exhaustive proof for finite domains, or a more explicit verification mechanism.
+Like all semantic guarantees, these properties must be established. Built-in entities may have compiler-specified guarantees; other guarantees may be established through compiler reasoning, derivation from known guarantees, exhaustive proof for finite domains, or the explicit trusted `by axiom` form. The validation, audit, and trust policy for axioms remains open; see the [trusted-axiom decision](../design/decisions/trusted-axioms.md).
 
 Once established, guarantees may be exploited wherever sound. Algebraic properties may permit reassociation, reordering, vectorization, reduction, and parallelization; transformation properties such as invertibility or linearity may permit composition, elimination, simplification, or stronger generic reasoning.
 
@@ -714,7 +722,7 @@ Interfaces and generic contracts may require established guarantees in addition 
 
 Additional guarantees do not create new callable kinds. They are orthogonal semantic facts layered on the entity whose behavior they constrain.
 
-The exact user-facing syntax and the concrete proof mechanism for non-trivial user-established guarantees remain deferred. The architectural requirement is that guarantees are explicit, compiler-understood, connected to the exact semantic entity they describe, and reusable across type checking, generic constraints, optimization, testing, and verification.
+Declaration syntax and the explicit `by axiom` form are established. Mechanically checked proof syntax and the trust/audit policy remain deferred. Guarantees are explicit, compiler-understood, connected to the exact semantic entity they describe, and reusable across type checking, generic constraints, optimization, testing, and verification.
 
 ---
 
@@ -741,8 +749,8 @@ A unit says how a value of a dimension is expressed; the dimension says what phy
 
 Conceptually:
 ```
-distance: real<6> [>=0] u[m]
-time:     real<6> [>0]  u[s]
+distance: real<6> d[0,) u[m]
+time:     real<6> d(0,)  u[s]
 speed:    real<6> u[m/s]
 ```
 
@@ -767,17 +775,19 @@ Using syntax v2's established `OPERATION` spelling:
 
 ```text
 unit Kilometer : Length {
-    OPERATION to_base(x: real u[km]) -> real u[m] = x * 1000
-    OPERATION from_base(x: real u[m]) -> real u[km] = x / 1000
+    OPERATION toBase(x: real u[km]) -> real u[m] = x * 1000
+    OPERATION fromBase(x: real u[m]) -> real u[km] = x / 1000
 }
 ```
 
-and a more general relationship may be affine or otherwise non-linear:
+The standardized hooks are `toBase`, `fromBase`, `toBaseDiff`, and `fromBaseDiff`. A unit may omit an inverse hook only when established inverse guarantees let the compiler derive it.
+
+A more general relationship may be affine or otherwise non-linear:
 
 ```text
 unit Celsius : Temperature {
-    OPERATION to_base(x: real u[°C]) -> real u[K] = x + 273.15
-    OPERATION from_base(x: real u[K]) -> real u[°C] = x - 273.15
+    OPERATION toBase(x: real u[°C]) -> real u[K] = x + 273.15
+    OPERATION fromBase(x: real u[K]) -> real u[°C] = x - 273.15
 }
 ```
 
@@ -786,16 +796,16 @@ A usable unit relationship must establish appropriate inverse and domain guarant
 For example, a conversion pair may establish:
 
 ```text
-inverse(to_base, from_base)
-affine(to_base)
-affine(from_base)
+inverse(toBase(real u[km]), fromBase(real u[m]))
+affine(toBase(real u[km]))
+affine(fromBase(real u[m]))
 ```
 
 while a purely multiplicative conversion may establish the stronger special-case property:
 
 ```text
-linear(to_base)
-linear(from_base)
+linear(toBase(real u[km]))
+linear(fromBase(real u[m]))
 ```
 
 Invertibility and linearity/affinity are distinct guarantees: one does not follow merely from the other. Each established property permits the corresponding algebraic composition and optimization.
@@ -831,4 +841,4 @@ Related open items: [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarant
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter have been mechanically migrated. Chapter remains **Draft** until Phase 4 reconciliation and later implementation-blocker closure.
+All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.

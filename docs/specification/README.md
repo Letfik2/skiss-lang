@@ -1,16 +1,16 @@
 # Language Specification
 
-This directory is canonical home of maintained skiss language specification. Migration phase 3 mechanically copied all authoritative rules and explanations into Draft chapters. Material remains unreconciled and may contain duplication or incomplete interactions until later phases.
+This directory is the canonical home of the maintained skiss language specification. Migration Phase 4 classified and normalized every authoritative source unit into Draft chapters. Open grammar, semantic, ownership, bridge, and concurrency work remains explicit for Phase 5.
 
 ## Authority during migration
 
-Until a topic is migrated, reviewed, and explicitly promoted here, authority remains with:
+Until a Draft topic is reviewed and explicitly promoted here, authority remains with:
 
 1. [`syntax_v2.md`](../archive/syntax_v2.md) for syntax and terminology;
 2. [`foundational_architecture_v5.md`](../archive/foundational_architecture_v5.md) for architecture and semantics, subject to later decisions in syntax v2;
 3. [`migration_guide.md`](../migration_guide.md) for reconciliation and migration process.
 
-A chapter becomes authoritative only for topics that its status block marks as reviewed. Phase 3 migration alone does not supersede archived source authority. Historical source versions remain non-authoritative context.
+A chapter becomes authoritative only for topics that its status block marks as reviewed. Phase 4 reconciliation does not promote Draft chapters or supersede archived source authority. Historical source versions remain non-authoritative context.
 
 ## Chapters
 
@@ -29,6 +29,19 @@ A chapter becomes authoritative only for topics that its status block marks as r
 | [11. Representation Dialect and Bridge](11-representation-dialect-and-bridge.md) | Draft | Common, Semantic dialect, Representation dialect, Bridge, Toolchain |
 
 Read chapters in numeric order for their primary dependency flow. Each chapter also links directly to other owning chapters where cross-feature behavior will be defined.
+
+## Normative ownership
+
+| Concept | Owning chapter |
+| --- | --- |
+| Types and type compatibility | [5. Types and Static Semantics](05-types-and-static-semantics.md) |
+| Callable kinds and compatibility | [7. Callables, Effects, and Errors](07-callables-effects-and-errors.md) |
+| Ownership, lifetime, access, and cleanup | [8. Ownership, Lifetimes, and State](08-ownership-lifetimes-and-state.md) |
+| External resources | [7. Callables, Effects, and Errors](07-callables-effects-and-errors.md) |
+| Structured concurrency | [10. Concurrency](10-concurrency.md) |
+| Dialect and bridge behavior | [11. Representation Dialect and Bridge](11-representation-dialect-and-bridge.md) |
+
+Other chapters may include explicitly non-normative summaries and direct links to these owners.
 
 ## Chapter status contract
 
@@ -50,10 +63,11 @@ Status describes specification readiness, not compiler progress.
 
 ## Migration registries
 
-- [`Source map`](appendices/source-map.md) — complete source-unit coverage, migration status, exact primary destinations, and secondary indexes.
+- [`Source map`](appendices/source-map.md) — complete source-unit coverage, reconciliation status, exact primary destinations, decisions, and secondary indexes.
 - [`Terminology`](appendices/terminology.md) — canonical vocabulary and historical spellings.
 - [`Open items`](appendices/open-items.md) — unresolved, deferred, excluded, and resolved specification work.
 - [`Design conflicts`](../design/conflicts.md) — unresolved semantic conflicts only.
+- [`Reconciliation decisions`](../design/decisions/README.md) — accepted semantic supersessions from Phase 4.
 - [`Implementation blockers`](../implementation/blockers.md) — views of open items that prevent specified readiness.
 
 Secondary destinations must cross-reference the one owning destination recorded in the source map. They must not duplicate normative rules.
@@ -64,4 +78,4 @@ Secondary destinations must cross-reference the one owning destination recorded 
 - [`Keywords and Operators`](appendices/keywords-and-operators.md) — derived token and operator index.
 - [`Predefined Entities`](appendices/predefined-entities.md) — derived index of language and host-provided entities.
 
-These Draft appendices derive only from migrated canonical chapters and create no independent normative rules.
+These Draft appendices derive only from reconciled owning chapters and create no independent normative rules.

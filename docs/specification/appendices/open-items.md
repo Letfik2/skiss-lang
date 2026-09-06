@@ -92,6 +92,17 @@ All deferred areas named by current authoritative sources are represented below 
 - **Source references:** [migration guide §6.2](../../migration_guide.md#62-lexical-structure)
 - **Resolution or decision link:** None
 
+### OPEN-DIALECT-001 — Dialect file selection
+
+- **Status:** Open
+- **Applies to:** Toolchain, Semantic dialect, Representation dialect
+- **Affected chapters:** SPEC-02, SPEC-03, SPEC-11
+- **Owner:** Unassigned
+- **Why unresolved:** The sources require distinguishable dialect files but do not define file extensions, selection precedence, or diagnostics for mismatches.
+- **What it blocks:** Deterministic source classification and dialect-specific parsing.
+- **Source references:** [architecture v5: Low-Level / Representation Layer](../../archive/foundational_architecture_v5.md#low-level--representation-layer), [migration guide §6.11](../../migration_guide.md#611-representation-dialect-and-bridge)
+- **Resolution or decision link:** None
+
 ### OPEN-PARSER-001 — Complete concrete grammar
 
 - **Status:** Open
@@ -278,7 +289,7 @@ All deferred areas named by current authoritative sources are represented below 
 - **Applies to:** Common
 - **Affected chapters:** SPEC-09
 - **Owner:** Unassigned
-- **Why unresolved:** Guarantee declaration and `by axiom` syntax exist, but explicit proof syntax remains TBD.
+- **Why unresolved:** Guarantee declaration and `by axiom` syntax exist, but the sources do not define explicit proof syntax.
 - **What it blocks:** User-established non-trivial guarantees without trusted assertion.
 - **Source references:** [syntax v2: Guarantees and Laws](../../archive/syntax_v2.md#guarantees-and-laws), [architecture v5: General semantic guarantees](../../archive/foundational_architecture_v5.md#general-semantic-guarantees-and-laws)
 - **Resolution or decision link:** None
@@ -292,6 +303,61 @@ All deferred areas named by current authoritative sources are represented below 
 - **Why unresolved:** `by axiom` is explicit, but its trust boundary, availability, diagnostics, and downstream visibility are not specified.
 - **What it blocks:** Safe use and auditing of programmer-asserted guarantees.
 - **Source references:** [syntax v2: Guarantees and Laws](../../archive/syntax_v2.md#guarantees-and-laws), [architecture v5: Guarantee establishment at the bridge](../../archive/foundational_architecture_v5.md#guarantee-establishment-at-the-bridge)
+- **Resolution or decision link:** None
+
+### OPEN-NUMERIC-001 — Semantic-real range and exceptional results
+
+- **Status:** Open
+- **Applies to:** Semantic dialect
+- **Affected chapters:** SPEC-05, SPEC-06
+- **Owner:** Unassigned
+- **Why unresolved:** Infinity is now bounds-only, but finite range, overflow, division-by-zero, and other exceptional-result behavior for semantic `real<P>` remain unspecified.
+- **What it blocks:** Complete semantic-real evaluation and failure behavior.
+- **Source references:** [architecture v5: Reals](../../archive/foundational_architecture_v5.md#reals), [migration guide §6.5](../../migration_guide.md#65-types-and-static-semantics)
+- **Resolution or decision link:** [Bounds-only infinity](../../design/decisions/bounds-only-infinity.md)
+
+### OPEN-STRING-001 — String access and counting operations
+
+- **Status:** Deferred
+- **Applies to:** Common, Semantic dialect
+- **Affected chapters:** SPEC-05, SPEC-06
+- **Owner:** Unassigned
+- **Why unresolved:** `str` is established, but indexing, slicing, length/count units, iteration elements, and core operation contracts are not.
+- **What it blocks:** Portable string manipulation APIs and expression semantics.
+- **Source references:** [architecture v5: Strings](../../archive/foundational_architecture_v5.md#strings)
+- **Resolution or decision link:** None
+
+### OPEN-ENUM-001 — Enum metadata operations
+
+- **Status:** Deferred
+- **Applies to:** Common
+- **Affected chapters:** SPEC-05
+- **Owner:** Unassigned
+- **Why unresolved:** Enum declarations are established, but names, ordinal access, iteration, and other metadata operations have no canonical contracts.
+- **What it blocks:** Portable enum metadata use.
+- **Source references:** [syntax v2: Enums](../../archive/syntax_v2.md#enums)
+- **Resolution or decision link:** None
+
+### OPEN-OPERATOR-001 — Compound and in-place operators
+
+- **Status:** Deferred
+- **Applies to:** Common
+- **Affected chapters:** SPEC-03, SPEC-06, SPEC-09
+- **Owner:** Unassigned
+- **Why unresolved:** Basic operator syntax is established, but compound spellings such as `+=`, their inventory, evaluation, and mutation relationship are not.
+- **What it blocks:** Compound/in-place operator syntax and semantics only.
+- **Source references:** [syntax v2: Operators](../../archive/syntax_v2.md#operators), [architecture v5: Operators](../../archive/foundational_architecture_v5.md#operators)
+- **Resolution or decision link:** None
+
+### OPEN-PREDEFINED-001 — Predefined library inventories
+
+- **Status:** Deferred
+- **Applies to:** Common, Toolchain
+- **Affected chapters:** SPEC-05, SPEC-06, SPEC-07, SPEC-09, Appendices
+- **Owner:** Unassigned
+- **Why unresolved:** The language mechanisms are classified, but canonical predefined functions, interfaces, semantic operations, resources, and prelude exposure remain incomplete.
+- **What it blocks:** A complete portable predefined-library surface.
+- **Source references:** [migration guide §3](../../migration_guide.md#3-documentation-model)
 - **Resolution or decision link:** None
 
 ## Execution, ownership, and state
@@ -384,6 +450,39 @@ All deferred areas named by current authoritative sources are represented below 
 - **Source references:** [migration guide §6.8](../../migration_guide.md#68-ownership-lifetimes-and-state)
 - **Resolution or decision link:** None
 
+### OPEN-STATE-001 — Aggregate state guarantees over fields
+
+- **Status:** Deferred
+- **Applies to:** Common
+- **Affected chapters:** SPEC-05, SPEC-08
+- **Owner:** Unassigned
+- **Why unresolved:** Field initialization and typestate exist, but rules for deriving aggregate state from field states and exposing outer-state guarantees are incomplete.
+- **What it blocks:** Portable aggregate refinement based on partial or field-level state.
+- **Source references:** [architecture v5: Initialization](../../archive/foundational_architecture_v5.md#initialization), [State refinement](../../archive/foundational_architecture_v5.md#state-refinement)
+- **Resolution or decision link:** None
+
+### OPEN-ALLOCATOR-001 — Allocator construction contract
+
+- **Status:** Open
+- **Applies to:** Common, Representation dialect
+- **Affected chapters:** SPEC-03, SPEC-08, SPEC-11
+- **Owner:** Unassigned
+- **Why unresolved:** Allocator contexts are established, but construction, required operations, failure behavior, and low-level implementation contracts are not.
+- **What it blocks:** Implementable user-defined allocator creation and portable allocator contexts.
+- **Source references:** [syntax v2: Allocator](../../archive/syntax_v2.md#allocator), [architecture v5: Allocator Contexts](../../archive/foundational_architecture_v5.md#allocator-contexts)
+- **Resolution or decision link:** None
+
+### OPEN-ALLOCATOR-002 — Standard allocator inventory
+
+- **Status:** Deferred
+- **Applies to:** Common, Toolchain
+- **Affected chapters:** SPEC-08, Appendices
+- **Owner:** Unassigned
+- **Why unresolved:** Examples name allocator strategies, but no canonical predefined allocator set or availability contract exists.
+- **What it blocks:** Reliance on portable predefined allocator names.
+- **Source references:** [architecture v5: Allocator Contexts](../../archive/foundational_architecture_v5.md#allocator-contexts)
+- **Resolution or decision link:** None
+
 ## Representation dialect and bridge
 
 ### OPEN-REPRESENTATION-001 — Raw bytes and explicit encodings
@@ -392,7 +491,7 @@ All deferred areas named by current authoritative sources are represented below 
 - **Applies to:** Representation dialect
 - **Affected chapters:** SPEC-11
 - **Owner:** Unassigned
-- **Why unresolved:** Required vocabulary and semantics are marked TODO.
+- **Why unresolved:** The sources do not define the required vocabulary or semantics.
 - **What it blocks:** Typed raw storage and explicit encoding contracts.
 - **Source references:** [syntax v2: Foundational keywords](../../archive/syntax_v2.md#foundational-keywords)
 - **Resolution or decision link:** None
@@ -403,7 +502,7 @@ All deferred areas named by current authoritative sources are represented below 
 - **Applies to:** Representation dialect
 - **Affected chapters:** SPEC-11
 - **Owner:** Unassigned
-- **Why unresolved:** Pointer/address vocabulary, validity, arithmetic, provenance, and lifetime rules are marked TODO.
+- **Why unresolved:** The sources do not define pointer/address vocabulary, validity, arithmetic, provenance, or lifetime rules.
 - **What it blocks:** FFI, OS, hardware, and raw-memory semantics.
 - **Source references:** [syntax v2: Foundational keywords](../../archive/syntax_v2.md#foundational-keywords)
 - **Resolution or decision link:** None
@@ -414,7 +513,7 @@ All deferred areas named by current authoritative sources are represented below 
 - **Applies to:** Representation dialect
 - **Affected chapters:** SPEC-11
 - **Owner:** Unassigned
-- **Why unresolved:** Explicit layout vocabulary and constraints are marked TODO.
+- **Why unresolved:** The sources do not define explicit layout vocabulary or constraints.
 - **What it blocks:** Exact storage-layout contracts and binary interoperability.
 - **Source references:** [syntax v2: Foundational keywords](../../archive/syntax_v2.md#foundational-keywords)
 - **Resolution or decision link:** None
@@ -425,7 +524,7 @@ All deferred areas named by current authoritative sources are represented below 
 - **Applies to:** Representation dialect, Bridge
 - **Affected chapters:** SPEC-11
 - **Owner:** Unassigned
-- **Why unresolved:** ABI and calling-convention types are marked TODO.
+- **Why unresolved:** The sources do not define ABI or calling-convention types.
 - **What it blocks:** Foreign-call and host-boundary conformance.
 - **Source references:** [syntax v2: Foundational keywords](../../archive/syntax_v2.md#foundational-keywords)
 - **Resolution or decision link:** None
@@ -472,6 +571,28 @@ All deferred areas named by current authoritative sources are represented below 
 - **Why unresolved:** Syntax v2 reserves `^` for exponentiation and defers representation-level bitwise operators without choosing tokens, precedence, associativity, or operand constraints.
 - **What it blocks:** Direct representation-level bitwise expressions only.
 - **Source references:** [syntax v2: Operators](../../archive/syntax_v2.md#operators), [architecture v5: Low-Level / Representation Layer](../../archive/foundational_architecture_v5.md#low-level--representation-layer)
+- **Resolution or decision link:** None
+
+### OPEN-REPRESENTATION-007 — Additional numeric widths
+
+- **Status:** Deferred
+- **Applies to:** Representation dialect
+- **Affected chapters:** SPEC-02, SPEC-03, SPEC-05, SPEC-11
+- **Owner:** Unassigned
+- **Why unresolved:** The portable baseline requires `i8/i16/i32/i64`, `u8/u16/u32/u64`, and `f16/f32/f64`; support and semantics for other `iN`, `uN`, and `fN` widths are undecided.
+- **What it blocks:** Portable use of representation widths outside the required baseline.
+- **Source references:** [architecture v5: Type-system distinction](../../archive/foundational_architecture_v5.md#type-system-distinction)
+- **Resolution or decision link:** None
+
+### OPEN-REPRESENTATION-008 — Volatile access
+
+- **Status:** Deferred
+- **Applies to:** Representation dialect
+- **Affected chapters:** SPEC-11
+- **Owner:** Unassigned
+- **Why unresolved:** Volatile access is anticipated but its syntax, operations, ordering guarantees, and interaction with atomics are unspecified.
+- **What it blocks:** Portable volatile device or foreign-memory access.
+- **Source references:** [architecture v5: Type-system distinction](../../archive/foundational_architecture_v5.md#type-system-distinction)
 - **Resolution or decision link:** None
 
 ## Concurrency and resources
@@ -540,6 +661,17 @@ All deferred areas named by current authoritative sources are represented below 
 - **Why unresolved:** Resource identities conservatively describe domains; finer instance or read/write guarantees lack demonstrated safe contracts.
 - **What it blocks:** More precise external-effect overlap analysis only.
 - **Source references:** [architecture v5: Resource inference and declared limits](../../archive/foundational_architecture_v5.md#resource-inference-and-declared-limits), [Deferred Decision Areas](../../archive/foundational_architecture_v5.md#deferred-decision-areas)
+- **Resolution or decision link:** None
+
+### OPEN-RESOURCE-002 — Canonical fundamental resource inventory
+
+- **Status:** Deferred
+- **Applies to:** Common, Toolchain
+- **Affected chapters:** SPEC-07, Appendices
+- **Owner:** Unassigned
+- **Why unresolved:** Fundamental resources are compiler-known identities, but their canonical portable names and availability profiles are not enumerated.
+- **What it blocks:** A complete portable inventory for `BEYOND<...>` declarations.
+- **Source references:** [architecture v5: Trusted boundary and fundamental resources](../../archive/foundational_architecture_v5.md#trusted-boundary-and-fundamental-resources)
 - **Resolution or decision link:** None
 
 ## Metaprogramming

@@ -18,4 +18,4 @@ Required decision:
 
 ## Open conflicts
 
-None identified through phase 3 mechanical migration. Future reconciliation work must add an entry before writing a normative rule whenever authoritative claims cannot be reconciled through the migration guide's established precedence rules.
+None. Phase 4 resolved every discovered semantic conflict through accepted [decision records](decisions/README.md). Future reconciliation work must add an entry and pause the affected rule before writing normative behavior whenever authoritative claims cannot be reconciled through established precedence.

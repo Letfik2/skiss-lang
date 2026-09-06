@@ -3,10 +3,10 @@
 > Status: Draft<br>
 > Authority: Normative<br>
 > Applies to: Common, Semantic dialect, Representation dialect, Bridge, Toolchain<br>
-> Last reconciled from: Not reconciled — phase 3 mechanical migration complete; see source map<br>
+> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
 > Open items: `OPEN-SCOPE-001`
 
-This chapter contains mechanically migrated authority, status, and documentation rules. Phase 4 reconciliation and normalization remain pending.
+Phase 4 reconciled authority, status, and documentation rules. Chapters remain Draft while their explicit Phase 5 blockers remain open.
 
 ## Purpose
 
@@ -15,7 +15,7 @@ Establish specification authority, conformance vocabulary, notation, and shared 
 ## Authority and precedence
 
 <a id="migrated-src-guide-authority-001"></a>
-Until a topic is migrated, reviewed, and explicitly promoted, authority remains with:
+Until a Draft topic is reviewed and explicitly promoted, authority remains with:
 
 1. `syntax_v2.md` for syntax and terminology;
 2. `foundational_architecture_v5.md` for architecture and semantics, subject to later decisions recorded in syntax v2;
@@ -24,6 +24,8 @@ Until a topic is migrated, reviewed, and explicitly promoted, authority remains 
 Earlier versions are historical evidence only. They cannot establish current behavior.
 
 Conflicts are classified as terminology or spelling drift, later clarification, later semantic decision, unresolved semantic conflict, or example-only mismatch. Unresolved semantic conflicts must be registered before a normative rule is written. No conflict may be silently reconciled.
+
+Phase 4 used evidence-based precedence: syntax v2 controls syntax and terminology, while its semantic content controls only where it clearly records a later decision or fills an architecture-v5 gap. A genuine semantic contradiction requires an explicit decision before reconciliation can complete. Semantic supersessions are recorded under [`design/decisions/`](../design/decisions/); unresolved conflicts alone belong in the [conflict registry](../design/conflicts.md).
 
 <a id="migrated-src-syn-preamble-001"></a>
 Syntax v2 establishes source syntax and terminology. Architectural meaning comes from architecture source except where syntax v2 deliberately fills a gap or records a later decision.
@@ -38,7 +40,7 @@ Normative rules define required language behavior. Examples illustrate rules but
 
 Where applicable, a feature definition covers terminology, concrete syntax, static validity, execution behavior, cross-feature interactions, required diagnostic conditions, valid and invalid examples, and remaining open items. Exact diagnostic wording is implementation-defined unless separately required.
 
-Normative rule identifiers may be introduced when rules stabilize. Phase 3 does not freeze those identifiers.
+Normative rule identifiers may be introduced when rules stabilize. Phase 4 reconciliation does not freeze those identifiers.
 
 ## Conformance
 
@@ -54,7 +56,7 @@ Common behavior should have one owning rule. Dialect-specific differences add to
 
 ## Grammar and notation
 
-Chapter 2 owns lexical tokens. Chapter 3 owns token composition and consolidated grammar. Feature chapters own static and dynamic meaning. Grammar fragments migrated during Phase 3 preserve source forms but do not imply complete or unambiguous grammar.
+Chapter 2 owns lexical tokens. Chapter 3 owns token composition and consolidated grammar. Feature chapters own static and dynamic meaning. Reconciled grammar fragments preserve established source forms but do not imply complete or unambiguous grammar.
 
 Code blocks and schematic forms are examples unless surrounding text explicitly states a rule. Bracket, angle-bracket, domain, state, array, and unit syntax shown inside language forms must not be mistaken for specification-metalanguage optionality.
 
@@ -81,7 +83,7 @@ Open items live in [open-item registry](appendices/open-items.md). Unresolved so
 <a id="migrated-src-guide-completion-001"></a>
 A chapter can become Implementable only when terminology is consistent; included grammar is complete; valid and invalid programs are distinguishable; static and observable runtime semantics are stated; implementation freedom is separated; dependencies and dialect differences are linked; relevant failure, cleanup, ownership, and refinement behavior is covered; and representative positive and negative tests can be derived.
 
-Phase 3 migration alone satisfies none of those review or completeness claims.
+Phase 4 reconciliation alone does not satisfy those completeness claims.
 
 ## Core terminology
 
@@ -89,4 +91,4 @@ Canonical migration terms are indexed in [terminology registry](appendices/termi
 
 ## Migration state
 
-All migration-guide and source-preamble rows owned by this chapter are migrated and linked from [source map](appendices/source-map.md). Chapter remains **Draft** pending Phase 4 reconciliation and first-compiler scope decisions.
+All migration-guide and source-preamble rows owned by this chapter are reconciled and linked from [source map](appendices/source-map.md). Chapter remains **Draft** pending first-compiler scope and later implementation-blocker decisions.

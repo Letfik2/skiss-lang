@@ -3,10 +3,10 @@
 > Status: Draft<br>
 > Authority: Normative<br>
 > Applies to: Common, Toolchain<br>
-> Last reconciled from: Not reconciled — phase 3 mechanical migration complete; see source map<br>
+> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
 > Open items: `OPEN-SCOPE-001`, `OPEN-REPRESENTATION-005`, `OPEN-CONCURRENCY-001`, `OPEN-CONCURRENCY-002`, `OPEN-CONCURRENCY-003`, `OPEN-CONCURRENCY-004`, `OPEN-CONCURRENCY-005`, `OPEN-PARSER-002`, `OPEN-OWNERSHIP-002`, `OPEN-OWNERSHIP-001`
 
-This document contains mechanically migrated source material. Phase 4 reconciliation and normalization remain pending.
+Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Define bounded structured concurrency, task domains, ownership transfer, conflic
 
 ## Scope
 
-This chapter will cover common structured-concurrency semantics and compiler lowering freedom. Representation-level primitives and unstructured concurrency remain separate or deferred.
+This chapter covers common structured-concurrency semantics and compiler lowering freedom. Representation-level primitives and unstructured concurrency remain separate or deferred.
 
 ## Dependencies and owning references
 
@@ -25,18 +25,18 @@ This chapter will cover common structured-concurrency semantics and compiler low
 - [Ownership, Lifetimes, and State](08-ownership-lifetimes-and-state.md) owns authority, access, aliases, and cleanup.
 - [Representation Dialect and Bridge](11-representation-dialect-and-bridge.md) owns low-level concurrency primitives.
 
-## Mechanically migrated material
+## Reconciled specification
 
-Material below preserves established rules and explanations from current authoritative sources. Source-to-destination traceability lives only in the [source map](appendices/source-map.md). Reconciliation, deduplication, and completeness work remain for later phases.
+Rules below reconcile established syntax and semantics from current authoritative sources. Source anchors preserve traceability through the [source map](appendices/source-map.md). Unless labeled otherwise, rule statements are normative; examples are illustrative, and implementation freedom permits only behavior-preserving choices.
 
 <a id="migrated-src-syn-concurrency-001"></a>
-### Concurrency
+### Concurrency syntax
 
 Concurrency is handled through `concurrent` blocks, with defined `task`s:
 ```
 concurrent {
-	task a()
-	task b()
+    task a()
+    task b()
 }
 ```
 
@@ -58,7 +58,7 @@ concurrent {
     task(N) process()
 }
 ```
-Actual `task(i in [0, N))` might need re-evaluation to see if a version without parenthesis is usable.
+The parenthesized task-domain form is established. Other task-domain spellings are not available.
 
 Results from tasks can be bound using normal array syntax:
 ```
@@ -76,7 +76,7 @@ lock x {
 }
 ```
 
-One `lock` only acts on one variable, but nested are allowed.
+One `lock` acts on one variable. `lock` regions may nest syntactically:
 ```
 lock x {
     lock y {
@@ -85,13 +85,15 @@ lock x {
 }
 ```
 
+Ordering, reentrancy, safety, and deadlock semantics for nested locks remain open.
+
 
 ---
 
 Related open items: [`OPEN-PARSER-002`](appendices/open-items.md#open-parser-002--parsing-ambiguities), [`OPEN-CONCURRENCY-001`](appendices/open-items.md#open-concurrency-001--concurrent-failure-semantics), [`OPEN-CONCURRENCY-002`](appendices/open-items.md#open-concurrency-002--scope-exit-cancellation), [`OPEN-CONCURRENCY-003`](appendices/open-items.md#open-concurrency-003--task-cleanup-and-ordering), [`OPEN-CONCURRENCY-004`](appendices/open-items.md#open-concurrency-004--nested-synchronization-and-deadlock-rules).
 
 <a id="migrated-src-arch-concurrency-001"></a>
-### Concurrency
+### Concurrency model
 
 Concurrency is expressed semantically as bounded sets of work that are permitted to execute concurrently. The language describes which computations may overlap, while threads, scheduling, worker pools, event loops, and actual parallel execution are lowering/runtime concerns.
 
@@ -111,7 +113,7 @@ The core safety rules are:
 
 The existence of multiple mutable shares is not itself an error. The relevant question is whether conflicting access windows may overlap concurrently.
 ```
-x: shared mut T
+shared mut x: T
 ```
 is therefore valid state. Sequential mutation through different shares is valid, and concurrent reads may also be valid. Concurrent access becomes invalid only where overlapping operations conflict without an established synchronization guarantee.
 
@@ -125,9 +127,9 @@ A `concurrent` scope defines a lexically bounded region of concurrent work.
 Conceptually:
 ```
 concurrent {
-    task: f(x)
-    task: g(y)
-    task: h(z)
+    task f(x)
+    task g(y)
+    task h(z)
 }
 ```
 
@@ -161,8 +163,8 @@ A task is a concurrent callable invocation rather than an arbitrary block of cod
 Conceptually:
 ```
 concurrent {
-    task: f(x)
-    task: g(y)
+    task f(x)
+    task g(y)
 }
 ```
 
@@ -190,14 +192,14 @@ Existing ownership actions govern how values enter concurrent work.
 
 Unique ownership may be transferred into a task:
 ```
-task: f(move x)
+task f(move x)
 ```
 
 After transfer, the original binding no longer contains a live value.
 
 An independent copy may instead be created:
 ```
-task: f(copy x)
+task f(copy x)
 ```
 
 Shared state may be passed normally according to its access contract.
@@ -222,7 +224,7 @@ lock x {
 }
 ```
 
-Exact syntax and naming remain provisional.
+Syntax v2 establishes `lock value { ... }`. Ordering, reentrancy, safety, and deadlock semantics remain open.
 
 The semantic meaning is:
 > During this region, the current task has exclusive conflicting access to the specified shared state.
@@ -255,8 +257,8 @@ concurrent {
     task y: str = g()
 }
 
-// x: int
-// y: str
+-- x: int
+-- y: str
 ```
 
 Before their tasks complete, the result bindings are not ordinary usable values. Since ordinary sequential statements are not permitted directly inside the concurrent scope, task results cannot accidentally be consumed before they exist.
@@ -287,7 +289,7 @@ A task declaration may represent more than one logical invocation.
 A fixed number of identical tasks may be declared conceptually as:
 ```
 concurrent {
-    task(4): f(x)
+    task(4) f(x)
 }
 ```
 
@@ -297,7 +299,7 @@ More generally, a task may be indexed over an iterable domain:
 
 ```
 concurrent {
-    task(i in [0,N)): f(i)
+    task(i in [0,N)) f(i)
 }
 ```
 
@@ -307,11 +309,11 @@ For every value `i` in the finite domain `[0,N)`, one logical invocation of `f(i
 
 A counted task can therefore be treated as shorthand for a task domain where the index is unused:
 ```
-task(N): f(x)
+task(N) f(x)
 ```
 conceptually corresponds to:
 ```
-task(i in [0,N)): f(x)
+task(i in [0,N)) f(x)
 ```
 
 <a id="migrated-src-arch-parallel-iteration-001"></a>
@@ -330,7 +332,7 @@ for i in [0,N) {
 Concurrent iteration:
 ```
 concurrent {
-    task(i in [0,N)): f(i)
+    task(i in [0,N)) f(i)
 }
 ```
 
@@ -350,17 +352,10 @@ Conceptually:
 results: T[N]
 
 concurrent {
-    task(i in [0,N)): results[i] = f(i)
+    task(i in [0,N)) results[i] = f(i)
 }
 ```
-or through a dedicated result-binding form:
-```
-concurrent {
-    task(i in [0,N)) result[i]: T = f(i)
-}
-```
-
-Exact syntax remains provisional.
+Syntax v2 establishes ordinary indexed assignment as the result-binding form. No dedicated `result` declaration form is available.
 
 After the concurrent scope completes, each task-domain element has produced its corresponding result.
 
@@ -378,7 +373,7 @@ The compiler must therefore validate the entire family of task instances for con
 For example:
 ```
 concurrent {
-    task(i in [0,N)): f(i)
+    task(i in [0,N)) f(i)
 }
 ```
 is valid only if distinct task instances do not perform conflicting unsynchronized access.
@@ -433,4 +428,4 @@ Related open items: [`OPEN-CONCURRENCY-005`](appendices/open-items.md#open-concu
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter have been mechanically migrated. Chapter remains **Draft** until Phase 4 reconciliation and later implementation-blocker closure.
+All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.

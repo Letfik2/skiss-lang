@@ -3,10 +3,10 @@
 > Status: Draft<br>
 > Authority: Normative<br>
 > Applies to: Common, Bridge<br>
-> Last reconciled from: Not reconciled — phase 3 mechanical migration complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`, `OPEN-EXEC-002`, `OPEN-EXEC-003`, `OPEN-OWNERSHIP-001`, `OPEN-OWNERSHIP-002`, `OPEN-OWNERSHIP-003`, `OPEN-OWNERSHIP-004`, `OPEN-BRIDGE-002`, `OPEN-CONCURRENCY-003`, `OPEN-EXEC-004`
+> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
+> Open items: `OPEN-SCOPE-001`, `OPEN-EXEC-002`, `OPEN-EXEC-003`, `OPEN-OWNERSHIP-001`, `OPEN-OWNERSHIP-002`, `OPEN-OWNERSHIP-003`, `OPEN-OWNERSHIP-004`, `OPEN-STATE-001`, `OPEN-ALLOCATOR-001`, `OPEN-ALLOCATOR-002`, `OPEN-BRIDGE-002`, `OPEN-CONCURRENCY-003`, `OPEN-EXEC-004`
 
-This document contains mechanically migrated source material. Phase 4 reconciliation and normalization remain pending.
+Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Define binding and value state, ownership authority, access, lifetimes, allocato
 
 ## Scope
 
-This chapter will define static and dynamic ownership behavior shared across values. Task-specific transfer and cross-dialect transfer remain detailed in their owning chapters.
+This chapter defines static and dynamic ownership behavior shared across values. Task-specific transfer and cross-dialect transfer remain detailed in their owning chapters.
 
 ## Dependencies and owning references
 
@@ -25,12 +25,12 @@ This chapter will define static and dynamic ownership behavior shared across val
 - [Concurrency](10-concurrency.md) owns task transfer and task-scope completion.
 - [Representation Dialect and Bridge](11-representation-dialect-and-bridge.md) owns cross-dialect storage and authority transfer.
 
-## Mechanically migrated material
+## Reconciled specification
 
-Material below preserves established rules and explanations from current authoritative sources. Source-to-destination traceability lives only in the [source map](appendices/source-map.md). Reconciliation, deduplication, and completeness work remain for later phases.
+Rules below reconcile established syntax and semantics from current authoritative sources. Source anchors preserve traceability through the [source map](appendices/source-map.md). Unless labeled otherwise, rule statements are normative; examples are illustrative, and implementation freedom permits only behavior-preserving choices.
 
 <a id="migrated-src-syn-ownership-001"></a>
-### Ownership, access, rebindability
+### Ownership, access, and rebindability syntax
 
 Ownership/access/rebindability keywords:
 
@@ -66,7 +66,7 @@ release x
 `move` and `share` change ownership/lifetime relationships, not mutability.
 
 <a id="migrated-src-syn-allocator-001"></a>
-### Allocator
+### Allocator-context syntax
 
 Allocators are always explicit at the execution root. Nested code inherits the active allocator unless it establishes another allocator context. Allocator contexts/blocks use `@allocator`, and a single expression/result can select an allocator with the same syntax.
 
@@ -94,7 +94,7 @@ node: Node = Node { value = value } @persistent
 
 Allocators are implementations of a built-in `Allocator` interface. Creating the root allocator is a special bootstrap context: execution begins with no implicit allocator, and allocation before a root allocator has been established is a compile error.
 
-An entrypoint may construct its root allocator or receive one from its entry environment:
+An entrypoint may construct its root allocator or receive one from its entry environment. The constructor invocation below is schematic because allocator construction remains open:
 
 ```text
 entry BEYOND main() @ArenaAllocator(...) {
@@ -109,7 +109,7 @@ entry<allocator: Allocator> BEYOND main() @allocator {
 ---
 
 <a id="migrated-src-syn-initialization-001"></a>
-### Initialization
+### Initialization-refinement syntax
 
 No specific keyword to declare an uninitialized state, but it can be checked in control flow:
 ```
@@ -129,7 +129,7 @@ if value is uninitialized {
 Related open items: [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
 
 <a id="migrated-src-arch-initialization-001"></a>
-### Initialization
+### Initialization semantics
 
 Initialization is a storage state, not a universal `null` value. `uninitialized` is not another possible value of ever `T`, instead, storage can exist without currently containing a live `T`. Conceptually:
 ```
@@ -150,7 +150,7 @@ if condition {
     x = 2
 }
 
-use(x)     // valid
+use(x)     -- valid
 ```
 but:
 ```
@@ -160,7 +160,7 @@ if condition {
     x = 1
 }
 
-use(x)     // compile error
+use(x)     -- compile error
 ```
 
 Uninitialized is a distinct separate concept from `none`, which is a valid value signifying absence.
@@ -185,7 +185,7 @@ For a sum, explicit checks will narrow to the checked type.
 shape: Circle | Rectangle | Triangle
 
 if shape is Circle {
-    // shape: Circle
+    -- shape: Circle
 }
 ```
 
@@ -197,12 +197,12 @@ If an explicit check for a domain is made, the compiler will narrow the type wit
 ```
 x: real
 
-if x in [0,1] {
-    // x: real [0,1]
+if x in d[0,1] {
+    -- x: real d[0,1]
 
-    x = unknown_value()
+    x = unknownValue()
 
-    // x: real again
+    -- x: real again
 }
 ```
 
@@ -214,19 +214,19 @@ x: uninitialized T
 
 x = value
 
-// x: initialized T
+-- x: initialized T
 ```
 
 <a id="migrated-src-arch-ownership-refinement-001"></a>
 ### Ownership refinement
 
 ```
-x: unique T
+unique x: T
 
 y = move x
 
-// y: unique T
-// x: uninitialized
+-- unique y: T
+-- x: uninitialized
 ```
 
 Related open items: [`OPEN-OWNERSHIP-003`](appendices/open-items.md#open-ownership-003--refinement-invalidation).
@@ -259,29 +259,31 @@ Each dimension may define a default state established by ordinary construction. 
 Methods and other operations may require particular states and establish state transitions:
 
 ```text
-open(this: mut File<lifecycle: Closed>)
-    -> File<lifecycle: Open>
+struct File {
+    BEYOND<filesystem> open(mut this: <lifecycle: Closed>)
+        -> <lifecycle: Open>
+}
 ```
 
-Exact transition syntax remains provisional. The important semantic rule is that the compiler knows which state guarantees are required before an operation and which guarantees hold afterward.
+Syntax v2 establishes `s<axis: State>` for general typestate qualification and contextual `<axis: State>` receiver requirements/results. Compiler checking must establish required pre-states and resulting post-states; broader transition behavior remains subject to refinement rules.
 
 Typestate belongs to the semantic value rather than to an individual access path. Shared aliases therefore observe the same state transition:
 
 ```text
-a: unique File<Closed>
+unique a: File s<lifecycle: Closed>
 b = share a
 
 a.open()
 
-// a: shared File<Open>
-// b: shared File<Open>
+-- shared a: File s<lifecycle: Open>
+-- shared b: File s<lifecycle: Open>
 ```
 
 Uniqueness is required only when the operation itself requires unique ownership; typestate transitions do not inherently require it.
 
 Typestate uses the ordinary refinement system. Control flow may narrow or widen known states, and any mutation, escape, or effect capable of invalidating an established state guarantee also invalidates or widens that typestate information.
 
-Struct composition preserves the typestates of composed values. Promotion affects name lookup only and does not merge the state namespaces of composed structs. An outer struct may later be allowed to define states that establish guarantees about the states or other compiler-understood properties of its fields.
+Struct composition preserves typestates of composed values. Promotion affects name lookup only and does not merge state namespaces. Outer states that establish guarantees about field states or other field properties are unavailable pending [`OPEN-STATE-001`](appendices/open-items.md#open-state-001--aggregate-state-guarantees-over-fields).
 
 Typestate representation is compiler-controlled. When the active state is statically known, it may require no runtime representation at all.
 
@@ -307,14 +309,14 @@ The memory system can be understood through a small set of semantic concepts (el
 **Ownership state**
 
 ```text
-unique      // default
+unique      -- default
 shared
 ```
 
 **Access state**
 
 ```text
-const access // default
+const access -- default
 mut
 ```
 
@@ -365,14 +367,14 @@ A unique value may still be temporarily accessed by called functions without bec
 For example, conceptually:
 
 ```text
-a: unique T
+unique a: T
 
-inspect(a)     // temporary access; a remains unique
+inspect(a)     -- temporary access; a remains unique
 
 b = share a
 
-// a: shared T
-// b: shared T
+-- shared a: T
+-- shared b: T
 ```
 
 Uniqueness is a semantic guarantee rather than a statement that no machine pointer to the storage can temporarily exist. It means that no competing persistent ownership authority exists.
@@ -424,11 +426,11 @@ Conceptually:
 
 ```text
 before:
-    a: unique T
+    unique a: T
 
 after:
     a: no live T
-    b: unique T
+    unique b: T
 ```
 
 The source binding returns to an uninitialized state after its live value has been moved.
@@ -449,8 +451,8 @@ b = copy a
 Afterward, both values may be independently owned:
 
 ```text
-a: unique T
-b: unique T
+unique a: T
+unique b: T
 ```
 
 Copying is distinct from sharing: `copy` creates another value, while `share` creates another authority over the same semantic state.
@@ -474,11 +476,11 @@ Conceptually:
 
 ```text
 before:
-    a: unique T
+    unique a: T
 
 after:
-    a: shared T
-    b: shared T
+    shared a: T
+    shared b: T
 ```
 
 The semantic value itself is not duplicated.
@@ -528,7 +530,7 @@ MAPPING length(data: Buffer) -> int
 A parameter requiring mutable access may temporarily modify caller-visible state where the callable kind permits it:
 
 ```text
-WITHIN normalize(data: mut Buffer)
+WITHIN normalize(mut data: Buffer)
 ```
 
 These temporary accesses:
@@ -611,10 +613,10 @@ A single allocation or expression may also explicitly select an allocator:
 
 ```text
 tree = parse(source) @persistent
-node = new Node() @persistent
+node = Node { ... } @persistent
 ```
 
-The exact syntax and precedence of allocator selection remain provisional. The current design uses `@name` as the conceptual allocator-context notation.
+Syntax v2 establishes prefix `@allocator { ... }` for a scoped allocator context and postfix `expression @allocator` for one expression or result. Full precedence integration remains part of the concrete-grammar blocker.
 
 Related open items: [`OPEN-OWNERSHIP-001`](appendices/open-items.md#open-ownership-001--ownership-escape-rules), [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
 
@@ -635,17 +637,17 @@ MAPPING parse(source: str) -> Tree {
 
 may construct its returned `Tree` using storage appropriate to the caller's active allocator.
 
-A callable needing temporary storage may introduce an internal allocator:
+A callable needing temporary storage may introduce an internal allocator. The `Arena(...)` construction below is schematic pending the allocator-construction contract:
 
 ```text
 MAPPING parse(source: str) -> Tree {
     scratch = Arena(infallible)
 
     @scratch {
-        // temporary internal work
+        -- temporary internal work
     }
 
-    return build_tree()
+    return buildTree()
 }
 ```
 
@@ -654,13 +656,13 @@ The temporary allocator is internal implementation state and does not become sem
 <a id="migrated-src-arch-allocator-fallibility-001"></a>
 ### Allocator fallibility
 
-Fallibility is part of an allocator's explicit semantic contract and is chosen when the allocator is created. The exact creation syntax remains provisional, but the distinction is conceptually between an allocator whose allocation operations are guaranteed to succeed and one whose allocation operations may return an ordinary allocation error.
+Fallibility is part of an allocator's explicit semantic contract and is chosen when the allocator is created. Exact construction syntax and required constructor contracts remain open under [`OPEN-ALLOCATOR-001`](appendices/open-items.md#open-allocator-001--allocator-construction-contract).
 
 An **infallible allocator** promises successful allocation within its semantic contract. Failure of the execution environment to honor that contract is outside normal recoverable program semantics rather than an `AllocationError` silently introduced into every allocating expression.
 
-A **fallible allocator** makes allocation failure program-visible. Allocation may then produce an ordinary `error [Allocation]`, which is handled and propagated using the normal error system.
+A **fallible allocator** makes allocation failure program-visible. Allocation may then produce an ordinary `error<Allocation>`, which is handled and propagated using the normal error system.
 
-Standard allocator strategies should be provided in both modes where useful, with ordinary default allocators expected to be primarily infallible. The fallibility choice is explicit at allocator creation and inherited with that allocator context.
+Required standard allocator strategies and which support fallible or infallible construction remain open under [`OPEN-ALLOCATOR-002`](appendices/open-items.md#open-allocator-002--standard-allocator-inventory). Any established fallibility choice is inherited with that allocator context.
 
 A callable may use a fallible allocator without exposing its failure when it can prove the required allocation succeeds or recover internally while preserving the same declared semantic result. If observable success or failure depends on mutable allocator availability, that dependency must be reflected in the callable's semantic boundary and cannot remain a `MAPPING` implementation detail.
 
@@ -678,15 +680,15 @@ However, the **binding** holding that value may remain in scope.
 For example:
 
 ```text
-x: T               // uninitialized
+x: T               -- uninitialized
 
 @temporary {
-    x = make_T()
-    // x: live T @temporary
+    x = makeT()
+    -- x: live T @temporary
 }
 
-// @temporary ends
-// x: uninitialized again
+-- @temporary ends
+-- x: uninitialized again
 ```
 
 The value is destroyed when `@temporary` ends because its storage cannot survive that allocator. The binding `x` itself remains valid storage capable of holding another future `T`.
@@ -697,10 +699,10 @@ Attempting to use `x` as a live value afterward is a compile error:
 x: T
 
 @temporary {
-    x = make_T()
+    x = makeT()
 }
 
-use(x)      // error: x is uninitialized
+use(x)      -- error: x is uninitialized
 ```
 
 This follows the general initialization model:
@@ -758,7 +760,7 @@ Conceptually:
 
 ```text
 @temporary {
-    x = make_T()
+    x = makeT()
 
     x = move x @persistent
 }
@@ -786,4 +788,4 @@ Related open items: [`OPEN-OWNERSHIP-001`](appendices/open-items.md#open-ownersh
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter have been mechanically migrated. Chapter remains **Draft** until Phase 4 reconciliation and later implementation-blocker closure.
+All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.

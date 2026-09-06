@@ -2,9 +2,9 @@
 
 > Status: Draft<br>
 > Authority: Non-normative<br>
-> Last reconciled from: Not reconciled — phase 3 mechanical migration complete; see source map<br>
+> Last reconciled from: foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
 
-This document contains mechanically migrated source material. Phase 4 reconciliation and normalization remain pending.
+This document contains reconciled non-normative rationale. Normative behavior is owned by the linked specification chapters.
 
 ## Purpose
 
@@ -53,7 +53,7 @@ Types describe established semantic facts about values and computations, includi
 <a id="migrated-src-arch-guarantees-established-001"></a>
 ## Guarantees must be established, and established guarantees may be exploited
 
-A stronger guarantee cannot be assumed without proof, checking, or explicit assertion; once established, it may be relied upon by the programmer, type system, compiler, and tooling.
+A stronger guarantee cannot be assumed without proof, checking, or explicit assertion; once established, it may be relied upon by the programmer, type system, compiler, and tooling. In some cases, guarantees are assumed through an explicit trusted `by axiom` boundary.
 
 <a id="migrated-src-arch-stronger-guarantees-001"></a>
 ## Stronger guarantees satisfy weaker requirements
@@ -162,4 +162,4 @@ Deterministic lifetime information also gives the compiler strong knowledge abou
 
 ## Migration state
 
-All source-map rows assigned to design principles have been mechanically preserved. Phase 4 will separate repeated rationale from normative statements where needed.
+All source-map rows assigned to design principles are reconciled as non-normative rationale. Normative requirements remain in their owning specification chapters.

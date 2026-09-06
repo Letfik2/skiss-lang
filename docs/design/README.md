@@ -4,7 +4,8 @@ This directory contains non-normative design principles, rationale, and decision
 
 Current contents:
 
-- [`principles.md`](principles.md) — mechanically migrated non-normative language principles and rationale, pending Phase 4 reconciliation;
-- [`conflicts.md`](conflicts.md) — unresolved semantic conflicts between authoritative migration sources.
+- [`principles.md`](principles.md) — reconciled non-normative language principles and rationale;
+- [`decisions/`](decisions/README.md) — accepted semantic reconciliation decisions;
+- [`conflicts.md`](conflicts.md) — unresolved semantic conflicts between authoritative migration sources; currently empty.
 
-Focused rationale notes and decision records may be added during later reconciliation when alternatives and consequences require them. Routine syntax drift and already-settled reconciliation do not require decision records.
+Focused rationale notes and decision records are added when alternatives and consequences require them. Routine syntax drift and already-settled reconciliation do not require decision records.
