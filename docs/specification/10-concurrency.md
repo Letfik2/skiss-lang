@@ -1,12 +1,10 @@
 # Concurrency
 
-> Status: Draft<br>
+> Status: Implementable<br>
 > Authority: Normative<br>
 > Applies to: Common, Toolchain<br>
-> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`, `OPEN-REPRESENTATION-005`, `OPEN-CONCURRENCY-001`, `OPEN-CONCURRENCY-002`, `OPEN-CONCURRENCY-003`, `OPEN-CONCURRENCY-004`, `OPEN-CONCURRENCY-005`, `OPEN-PARSER-002`, `OPEN-OWNERSHIP-002`, `OPEN-OWNERSHIP-001`
-
-Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
+> Last reconciled from: syntax v2 and foundational architecture v5 — Phase 5 review<br>
+> Open items: `OPEN-REPRESENTATION-005`, `OPEN-CONCURRENCY-005`
 
 ## Purpose
 
@@ -51,7 +49,7 @@ concurrent {
 Several tasks can be invoked over one callable using domain syntax or shorthand:
 ```
 concurrent {
-    task(i in [0, N)) f(i)
+    task(i in d[0, N)) f(i)
 }
 
 concurrent {
@@ -65,7 +63,7 @@ Results from tasks can be bound using normal array syntax:
 results: T[N]
 
 concurrent {
-    task(i in [0, N)) results[i] = f(i)
+    task(i in d[0, N)) results[i] = f(i)
 }
 ```
 
@@ -85,12 +83,10 @@ lock x {
 }
 ```
 
-Ordering, reentrancy, safety, and deadlock semantics for nested locks remain open.
+Nested-lock ordering, reentry, safety, and deadlock semantics are defined below.
 
 
 ---
-
-Related open items: [`OPEN-PARSER-002`](appendices/open-items.md#open-parser-002--parsing-ambiguities), [`OPEN-CONCURRENCY-001`](appendices/open-items.md#open-concurrency-001--concurrent-failure-semantics), [`OPEN-CONCURRENCY-002`](appendices/open-items.md#open-concurrency-002--scope-exit-cancellation), [`OPEN-CONCURRENCY-003`](appendices/open-items.md#open-concurrency-003--task-cleanup-and-ordering), [`OPEN-CONCURRENCY-004`](appendices/open-items.md#open-concurrency-004--nested-synchronization-and-deadlock-rules).
 
 <a id="migrated-src-arch-concurrency-001"></a>
 ### Concurrency model
@@ -99,7 +95,7 @@ Concurrency is expressed semantically as bounded sets of work that are permitted
 
 The concurrency model builds on the existing ownership, access, lifetime, callable, domain, and refinement systems rather than introducing a separate memory model.
 
-Related open items: [`OPEN-CONCURRENCY-001`](appendices/open-items.md#open-concurrency-001--concurrent-failure-semantics), [`OPEN-CONCURRENCY-002`](appendices/open-items.md#open-concurrency-002--scope-exit-cancellation), [`OPEN-CONCURRENCY-003`](appendices/open-items.md#open-concurrency-003--task-cleanup-and-ordering), [`OPEN-CONCURRENCY-004`](appendices/open-items.md#open-concurrency-004--nested-synchronization-and-deadlock-rules), [`OPEN-CONCURRENCY-005`](appendices/open-items.md#open-concurrency-005--unstructured-concurrency-features).
+Related open item: [`OPEN-CONCURRENCY-005`](appendices/open-items.md#open-concurrency-005--unstructured-concurrency-features).
 
 <a id="migrated-src-arch-concurrency-safety-001"></a>
 ### Concurrency safety
@@ -117,7 +113,7 @@ shared mut x: T
 ```
 is therefore valid state. Sequential mutation through different shares is valid, and concurrent reads may also be valid. Concurrent access becomes invalid only where overlapping operations conflict without an established synchronization guarantee.
 
-Related open items: [`OPEN-OWNERSHIP-002`](appendices/open-items.md#open-ownership-002--alias-behavior).
+Shared access follows the alias and overlap rules in SPEC-08.
 
 <a id="migrated-src-arch-concurrent-scopes-001"></a>
 ### Concurrent scopes
@@ -153,8 +149,6 @@ Task accesses, ownership relationships, and resources must remain valid for the 
 
 A concurrent scope initially contains only task declarations rather than ordinary sequential statements. This avoids introducing ambiguous ordering between concurrent and non-concurrent work inside the same region.
 
-Related open items: [`OPEN-CONCURRENCY-001`](appendices/open-items.md#open-concurrency-001--concurrent-failure-semantics), [`OPEN-CONCURRENCY-002`](appendices/open-items.md#open-concurrency-002--scope-exit-cancellation), [`OPEN-CONCURRENCY-003`](appendices/open-items.md#open-concurrency-003--task-cleanup-and-ordering).
-
 <a id="migrated-src-arch-tasks-001"></a>
 ### Tasks
 
@@ -179,11 +173,13 @@ The callable invocation defines the task's semantic boundary. Existing callable 
 - typestate;
 - allocator lifetime.
 
+A task inherits the allocator current where its task invocation is declared. Sibling tasks therefore use the same registration by default. Postfix `task f() @allocator` selects another visible registration, and an inline allocator constructor may create a task-scoped registration. A selected registration must cover the complete task lifetime. Distinct per-task allocators are not required.
+
+Allocator concurrency follows ordinary ownership, access, callable, and concurrent-context checks. An implementation may explicitly opt out of concurrent use. Potentially overlapping allocator operations through an opted-out registration are a compile-time error; the programmer must select compatible task allocators or structure the operations sequentially.
+
 The compiler checks whether every task invocation is valid when considered as potentially overlapping with every other task in the same concurrent scope.
 
 A task does not imply an operating-system thread. It represents logical concurrent work.
-
-Related open items: [`OPEN-CONCURRENCY-001`](appendices/open-items.md#open-concurrency-001--concurrent-failure-semantics), [`OPEN-CONCURRENCY-002`](appendices/open-items.md#open-concurrency-002--scope-exit-cancellation), [`OPEN-CONCURRENCY-003`](appendices/open-items.md#open-concurrency-003--task-cleanup-and-ordering).
 
 <a id="migrated-src-arch-task-ownership-001"></a>
 ### Ownership and tasks
@@ -210,7 +206,7 @@ Shared state exposed only through const access can be concurrently observed with
 
 No separate concurrency-specific ownership mechanism is required.
 
-Related open items: [`OPEN-OWNERSHIP-001`](appendices/open-items.md#open-ownership-001--ownership-escape-rules), [`OPEN-CONCURRENCY-003`](appendices/open-items.md#open-concurrency-003--task-cleanup-and-ordering).
+Task transfer follows the escape rules in SPEC-08.
 
 <a id="migrated-src-arch-synchronization-001"></a>
 ### Synchronization regions
@@ -224,12 +220,14 @@ lock x {
 }
 ```
 
-Syntax v2 establishes `lock value { ... }`. Ordering, reentrancy, safety, and deadlock semantics remain open.
+Syntax v2 establishes `lock value { ... }`.
 
 The semantic meaning is:
 > During this region, the current task has exclusive conflicting access to the specified shared state.
 
 Other unrelated concurrent work remains free to proceed.
+
+The lock target must be named `shared mut` state: a binding or named member such as `this.member`. It denotes that target's whole semantic value. Synchronization identity follows the semantic state through shared aliases rather than being derived from a physical address. Indexed and other computed projections, such as `lock items[i]`, are not available in the initial lock model.
 
 The synchronization region temporarily establishes a stronger access guarantee for the protected value while preserving its underlying shared ownership:
 
@@ -243,7 +241,17 @@ shared mut
 
 The physical implementation is unspecified. A synchronization region may lower to a mutex, spin lock, scheduler serialization, hardware synchronization primitive, or no runtime synchronization at all if the compiler proves exclusivity statically.
 
-Related open items: [`OPEN-CONCURRENCY-004`](appendices/open-items.md#open-concurrency-004--nested-synchronization-and-deadlock-rules).
+Nested acquisition of distinct locks creates compiler-inferred ordering constraints. If code may acquire `y` while holding `x`, it contributes the edge `x -> y`. The compiler composes these constraints across callable and module boundaries and rejects any cycle that may occur among concurrently executable paths. Automatic reverse release at lexical scope exit does not remove this requirement because a cycle can prevent every participating task from reaching its release point.
+
+The ordering graph is global to the complete linked program or package compilation, not global to a machine and not reset at a module boundary. Callable and compiled-package metadata must preserve parameterized lock-order constraints so final compilation can compose them. Unknown external behavior requires an explicit boundary contract; otherwise a call that could acquire locks while the caller holds one is rejected conservatively.
+
+Lock identities are symbolic semantic state identities rather than a compiler enumeration of all runtime values. Where aliasing or target identity can change whether a distinct-lock cycle exists, the compiler must prove the acquisition safe or reject it. No source-level numeric lock rank is required by the initial model.
+
+The same logical task may reacquire the same semantic lock only when the compiler proves both identities are equal. That inner acquisition is a semantic no-op, contributes no ordering edge, and does not release the outer acquisition when its nested region exits. If same-lock reentry cannot be proved, the compiler does not insert a runtime owner check; it applies distinct-lock analysis and rejects any ambiguous or potentially cyclic case. Implementations may specialize, inline, or create internal already-held paths to erase a proven reacquisition.
+
+Nested concurrent scopes are permitted and remain logical task structure rather than requests for nested operating-system threads. Runtime lowering may flatten all nested work onto the same worker pool. Every child is nevertheless a distinct logical task and does not inherit locks held by its parent. Holding `x` while entering and joining a child scope whose task may acquire `x` is a compile-time parent-lock/child-join cycle.
+
+A lock is released on every normal, recoverable-error, return, and crash exit after cleanup required within its region. This includes region-owned locals, region-ending temporaries, and values displaced by assignments performed there. A value assigned or moved into an outer binding remains owned by the outer scope and is not cleaned merely because the lock region ends. Language-managed locks provide no fairness or maximum-wait guarantee. Foreign synchronization follows its declared boundary contract rather than inheriting these guarantees automatically.
 
 <a id="migrated-src-arch-task-results-001"></a>
 ### Task results
@@ -275,11 +283,37 @@ after concurrent scope:
     x: initialized T
 ```
 
-If a task returns an error value, that result remains an ordinary error-bearing value and follows the existing error-handling rules.
+If a task returns an error value, that result remains an ordinary error-bearing value and follows the existing error-handling rules. It does not implicitly fail the concurrent scope or alter sibling execution.
+
+A task declaration must expose the invocation's complete result type. `try` cannot wrap the invocation at the task-declaration boundary:
+
+```text
+concurrent {
+    task loaded: Config | error<Load> = loadConfig(path)
+}
+
+config: Config = try loaded
+```
+
+Applying `try` after the scope joins preserves ordinary sequential propagation. A `try` used inside the invoked callable remains valid and propagates through that task callable's declared result normally. The rejected form is `task loaded: Config = try loadConfig(path)`.
+
+Each completed invocation transfers its outgoing result into a concurrent-scope-owned pending slot using storage compatible with the receiving target's allocator contract. Task-local owned values then clean according to the ordinary callable-return rules before that task reaches its terminal state. Moved-in values belong to the task and clean there unless ownership is transferred into its outgoing result.
+
+After every task reaches a non-crash terminal state, pending results commit to their declared targets in lexical task-declaration order and, within a task domain, domain iteration order. Only then do new result bindings become initialized and observable. Recoverable error values commit exactly like other results. Later cleanup of committed result bindings follows reverse successful-commit order.
+
+If any task crashes, no pending result commits, including assignment to a target that already held a value. Pending results from other tasks clean in reverse lexical and domain order, leaving pre-existing targets unchanged. This transactional rule applies only to task-result publication; external effects already performed by tasks are not rolled back.
 
 This provides a simple form of asynchronous execution without initially requiring general futures or `async`/`await`.
 
-Related open items: [`OPEN-CONCURRENCY-001`](appendices/open-items.md#open-concurrency-001--concurrent-failure-semantics), [`OPEN-CONCURRENCY-003`](appendices/open-items.md#open-concurrency-003--task-cleanup-and-ordering).
+### Task failure, joining, and cleanup
+
+A concurrent scope is completion-driven. Recoverable task errors are result values and never trigger implicit sibling cancellation. The scope has no early-exit path and cannot finish while an invocation remains active. The initial structured-concurrency model provides no implicit task cancellation.
+
+A crash unwinds and cleans the crashed task locally, then marks that invocation as crashed. Sibling tasks continue until they also reach terminal states. Once all tasks have joined and all pending results have been cleaned, the crash unwinds the enclosing scope according to SPEC-06.
+
+When several tasks crash, lexical task-declaration order and then domain iteration order select the primary crash, independent of runtime completion order. Remaining crashes are secondary diagnostics. Implementations should report every collected crash in that deterministic order when their diagnostic facilities support doing so; reporting only the required primary crash does not change program semantics.
+
+Task-local cleanup follows reverse successful-initialization order inside each task. Cleanup from different tasks may overlap and has no cross-task execution order. All cleanup accesses and resource effects participate in the same static conflict checks as the task body. A task is terminal only after its required local cleanup finishes.
 
 <a id="migrated-src-arch-task-domains-001"></a>
 ### Task domains
@@ -299,11 +333,11 @@ More generally, a task may be indexed over an iterable domain:
 
 ```
 concurrent {
-    task(i in [0,N)) f(i)
+    task(i in d[0,N)) f(i)
 }
 ```
 
-For every value `i` in the finite domain `[0,N)`, one logical invocation of `f(i)` belongs to the concurrent scope.
+For every value `i` in the finite domain `d[0,N)`, one logical invocation of `f(i)` belongs to the concurrent scope.
 
 `N` need not be known at compile time. Runtime-known symbolic values may participate normally.
 
@@ -313,7 +347,7 @@ task(N) f(x)
 ```
 conceptually corresponds to:
 ```
-task(i in [0,N)) f(x)
+task(i in d[0,N)) f(x)
 ```
 
 <a id="migrated-src-arch-parallel-iteration-001"></a>
@@ -324,7 +358,7 @@ Task domains provide the initial parallel-iteration mechanism without requiring 
 Sequential iteration:
 
 ```
-for i in [0,N) {
+for i in d[0,N) {
     f(i)
 }
 ```
@@ -332,7 +366,7 @@ for i in [0,N) {
 Concurrent iteration:
 ```
 concurrent {
-    task(i in [0,N)) f(i)
+    task(i in d[0,N)) f(i)
 }
 ```
 
@@ -352,14 +386,14 @@ Conceptually:
 results: T[N]
 
 concurrent {
-    task(i in [0,N)) results[i] = f(i)
+    task(i in d[0,N)) results[i] = f(i)
 }
 ```
 Syntax v2 establishes ordinary indexed assignment as the result-binding form. No dedicated `result` declaration form is available.
 
 After the concurrent scope completes, each task-domain element has produced its corresponding result.
 
-This allows the compiler to reason about initialization and disjoint task results using the existing domain system. For example, where every `i` in `[0,N)` writes exactly `result[i]`, the compiler may establish that the entire result array is initialized after the scope.
+This allows the compiler to reason about initialization and disjoint task results using the existing domain system. For example, where every `i` in `d[0,N)` writes exactly `result[i]`, the compiler may establish that the entire result array is initialized after the scope.
 
 Task completion order does not affect result ordering.
 
@@ -373,7 +407,7 @@ The compiler must therefore validate the entire family of task instances for con
 For example:
 ```
 concurrent {
-    task(i in [0,N)) f(i)
+    task(i in d[0,N)) f(i)
 }
 ```
 is valid only if distinct task instances do not perform conflicting unsynchronized access.
@@ -384,7 +418,7 @@ If task instances may conflict through shared mutable state, explicit synchroniz
 
 The task domain is therefore both a concurrency declaration and a static safety obligation.
 
-Related open items: [`OPEN-OWNERSHIP-002`](appendices/open-items.md#open-ownership-002--alias-behavior), [`OPEN-CONCURRENCY-004`](appendices/open-items.md#open-concurrency-004--nested-synchronization-and-deadlock-rules).
+Element overlap follows SPEC-08 disjointness rules.
 
 <a id="migrated-src-arch-concurrency-lowering-001"></a>
 ### Lowering and parallel execution
@@ -428,4 +462,4 @@ Related open items: [`OPEN-CONCURRENCY-005`](appendices/open-items.md#open-concu
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.
+All authoritative source-map rows owned by this chapter are reconciled.

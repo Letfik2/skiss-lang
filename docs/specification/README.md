@@ -1,6 +1,6 @@
 # Language Specification
 
-This directory is the canonical home of the maintained skiss language specification. Migration Phase 4 classified and normalized every authoritative source unit into Draft chapters. Open grammar, semantic, ownership, bridge, and concurrency work remains explicit for Phase 5.
+This directory is the canonical home of the maintained skiss language specification. The [Phase 5 review](../implementation/blockers.md#chapter-readiness-review) covers the included baseline in all eleven chapters. Deferred features remain outside that baseline.
 
 ## Authority during migration
 
@@ -16,17 +16,17 @@ A chapter becomes authoritative only for topics that its status block marks as r
 
 | Chapter | Status | Applies to |
 | --- | --- | --- |
-| [1. Conformance and Notation](01-conformance-and-notation.md) | Draft | Common, Semantic dialect, Representation dialect, Bridge, Toolchain |
-| [2. Lexical Structure](02-lexical-structure.md) | Draft | Common, Representation dialect |
-| [3. Syntactic Grammar](03-syntactic-grammar.md) | Draft | Common, Semantic dialect, Representation dialect, Bridge, Toolchain |
-| [4. Names, Modules, and Programs](04-names-modules-and-programs.md) | Draft | Common, Bridge, Toolchain |
-| [5. Types and Static Semantics](05-types-and-static-semantics.md) | Draft | Common, Semantic dialect, Representation dialect |
-| [6. Expressions and Execution](06-expressions-and-execution.md) | Draft | Common, Semantic dialect |
-| [7. Callables, Effects, and Errors](07-callables-effects-and-errors.md) | Draft | Common, Bridge |
-| [8. Ownership, Lifetimes, and State](08-ownership-lifetimes-and-state.md) | Draft | Common, Bridge |
-| [9. Generics, Operations, and Units](09-generics-operations-and-units.md) | Draft | Common, Toolchain |
-| [10. Concurrency](10-concurrency.md) | Draft | Common, Toolchain |
-| [11. Representation Dialect and Bridge](11-representation-dialect-and-bridge.md) | Draft | Common, Semantic dialect, Representation dialect, Bridge, Toolchain |
+| [1. Conformance and Notation](01-conformance-and-notation.md) | Implementable | Common, Semantic dialect, Representation dialect, Bridge, Toolchain |
+| [2. Lexical Structure](02-lexical-structure.md) | Implementable | Common, Representation dialect |
+| [3. Syntactic Grammar](03-syntactic-grammar.md) | Implementable | Common, Semantic dialect, Representation dialect, Bridge, Toolchain |
+| [4. Names, Modules, and Programs](04-names-modules-and-programs.md) | Implementable | Common, Bridge, Toolchain |
+| [5. Types and Static Semantics](05-types-and-static-semantics.md) | Implementable | Common, Semantic dialect, Representation dialect |
+| [6. Expressions and Execution](06-expressions-and-execution.md) | Implementable | Common, Semantic dialect |
+| [7. Callables, Effects, and Errors](07-callables-effects-and-errors.md) | Implementable | Common, Bridge |
+| [8. Ownership, Lifetimes, and State](08-ownership-lifetimes-and-state.md) | Implementable | Common, Bridge |
+| [9. Generics, Operations, and Units](09-generics-operations-and-units.md) | Implementable | Common, Toolchain |
+| [10. Concurrency](10-concurrency.md) | Implementable | Common, Toolchain |
+| [11. Representation Dialect and Bridge](11-representation-dialect-and-bridge.md) | Implementable | Common, Semantic dialect, Representation dialect, Bridge, Toolchain |
 
 Read chapters in numeric order for their primary dependency flow. Each chapter also links directly to other owning chapters where cross-feature behavior will be defined.
 

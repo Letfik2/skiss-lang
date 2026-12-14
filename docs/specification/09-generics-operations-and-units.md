@@ -1,12 +1,10 @@
 # Generics, Operations, and Units
 
-> Status: Draft<br>
+> Status: Implementable<br>
 > Authority: Normative<br>
 > Applies to: Common, Toolchain<br>
-> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`, `OPEN-GENERIC-001`, `OPEN-GENERIC-002`, `OPEN-GENERIC-003`, `OPEN-GENERIC-004`, `OPEN-GENERIC-005`, `OPEN-GUARANTEE-001`, `OPEN-GUARANTEE-002`, `OPEN-META-001`, `OPEN-META-002`, `OPEN-NAME-001`, `OPEN-OPERATOR-001`
-
-Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
+> Last reconciled from: syntax v2 and foundational architecture v5 — Phase 5 review<br>
+> Open items: `OPEN-GENERIC-002`, `OPEN-GENERIC-003`, `OPEN-GENERIC-004`, `OPEN-GENERIC-005`, `OPEN-GUARANTEE-001`, `OPEN-META-001`, `OPEN-META-002`, `OPEN-OPERATOR-001`
 
 ## Purpose
 
@@ -30,6 +28,8 @@ Rules below reconcile established syntax and semantics from current authoritativ
 <a id="migrated-src-syn-generic-001"></a>
 ### Generic binding syntax
 
+Explicit parameter lists on structs, interfaces and compiler-owned protocols use angle brackets. Type applications use the same delimiters for arguments. For example, `List<int>[8]` is an array of eight lists, while `List<int[8]>` is a list whose elements are arrays of eight integers. Callable patterns retain inline `?` binding.
+
 Core idea:
 - Struct-level generics are declared explicitly in the declaration header.
 - Callable generics are usually bound inline with `?` at the point where
@@ -43,11 +43,11 @@ Core idea:
 
 Struct generics.
 ```
-struct List[E] {
+struct List<E> {
     ...
 }
 
-struct Map[K, V] {
+struct Map<K, V> {
     ...
 }
 ```
@@ -157,7 +157,7 @@ Since matching generics have matching definitions, they only need one domain eve
 
 ---
 
-Related open items: [`OPEN-GENERIC-001`](appendices/open-items.md#open-generic-001--exact-generic-inference-algorithm).
+Generic inference uses the deterministic solver defined under [Generic inference](#generic-inference).
 
 <a id="migrated-src-syn-operator-overload-001"></a>
 ### Operator overloading
@@ -183,7 +183,7 @@ struct Point {
 Interfaces may require operations normally:
 
 ```text
-interface Arithmetic[T] {
+interface Arithmetic<T> {
     OPERATION +(this: Self, rhs: T) -> Self
     OPERATION -(this: Self, rhs: T) -> Self
     OPERATION *(this: Self, rhs: T) -> Self
@@ -204,12 +204,16 @@ OPERATION normalize(value: Vector) -> Vector {
 
 An `OPERATION` is an expression-level semantic transformation, not a fourth callable kind. It must satisfy `MAPPING`-level effect/totality requirements, but unlike an ordinary callable it does not inherently introduce an argument/result materialization boundary. The compiler may therefore reason through and compose operations where their established guarantees permit it.
 
+Compiler-owned OPERATION declarations with no Skiss implementation body explicitly use `compiler OPERATION`, under [DEC-COMPILER-001](../design/decisions/compiler-owned-bodyless-callables.md). Their typed contracts and specified behavior remain inspectable even though no source body exists. The modifier preserves expression-level operation semantics, guarantees, effect/totality requirements, and composition/materialization rules. Program-defined operations retain ordinary source bodies; program code cannot declare a compiler intrinsic merely by adding the modifier. [Chapter 6](06-expressions-and-execution.md#type-conversions) owns the existing bodyless floor, ceil, truncate, and round behavior.
+
 Unit conversions are an important named-`OPERATION` use case and are defined in the unit section below.
 
 ---
 
 <a id="migrated-src-syn-unit-001"></a>
 ### Units and unit conversions
+
+Declare each unit symbol as an [ASCII identifier](02-lexical-structure.md#source-encoding-and-identifiers). Use that same spelling in unit expressions and conversion signatures. For example, the Celsius declaration below uses `degC`.
 
 Units are first-class semantic declarations. A `unit_dimension` declares a canonical base unit and, where applicable, its relationship to other dimensions. A `unit` declares a symbol used by `u[...]` and semantic conversion `OPERATION`s relative to the base unit.
 
@@ -252,9 +256,11 @@ The `base` declaration may therefore reference the unit declaration that follows
 
 Compound unit expressions follow the same dimensional algebra, for example `u[m/s]` and `u[m^2]`.
 
+In [unit and dimension powers](03-syntactic-grammar.md#domains-and-quantities), use a signed or unsigned integer literal or a parenthesized compile-time integer expression. For example, `u[s^-1]` means reciprocal seconds, and `Length^2 / Time` divides squared length by time. Given a compile-time integer `N = 2`, `u[m^(N+1)]` has the same dimension as `u[m^3]`. Reject `u[m^N]` without parentheses, `u[m^1.5]` for a fractional exponent and `u[m^(count)]` when `count` is known only at runtime.
+
 The standard point-conversion hooks are `toBase` and `fromBase`. The compiler may derive an omitted inverse only when established guarantees prove that derivation valid; otherwise both hooks are required. Conversion relationships participate in the ordinary guarantee system.
 
-Related open items: [`OPEN-NAME-001`](appendices/open-items.md#open-name-001--declaration-order-and-forward-references), [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarantee-001--mechanically-checked-proof-syntax).
+Related open item: [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarantee-001--mechanically-checked-proof-syntax).
 
 <a id="migrated-src-syn-unit-quantity-001"></a>
 ### Point and difference quantities
@@ -282,21 +288,21 @@ Unit declarations use `toBase` and `fromBase` for ordinary/point conversion. Whe
 
 ```text
 unit Celsius: Temperature {
-    symbol = °C
+    symbol = degC
 
-    OPERATION toBase(value: real u[°C]) -> real u[K] {
+    OPERATION toBase(value: real u[degC]) -> real u[K] {
         ...
     }
 
-    OPERATION fromBase(value: real u[K]) -> real u[°C] {
+    OPERATION fromBase(value: real u[K]) -> real u[degC] {
         ...
     }
 
-    OPERATION toBaseDiff(value: real u[°C]<diff>) -> real u[K]<diff> {
+    OPERATION toBaseDiff(value: real u[degC]<diff>) -> real u[K]<diff> {
         ...
     }
 
-    OPERATION fromBaseDiff(value: real u[K]<diff>) -> real u[°C]<diff> {
+    OPERATION fromBaseDiff(value: real u[K]<diff>) -> real u[degC]<diff> {
         ...
     }
 }
@@ -317,6 +323,12 @@ The `unit_dimension` name may qualify an otherwise ambiguous unit symbol.
 ### Guarantees and Laws
 
 Guarantees are declared with `guarantee`. In an interface they are obligations; on an implementation/declaration they ask the compiler to establish the property; `by axiom` is an explicit trusted programmer assertion. The compiler may also infer guarantees without an explicit declaration.
+
+Guarantee kinds form a closed, compiler-owned vocabulary. Programs may request, require, prove, or axiomatically establish supported guarantee kinds, but cannot define arbitrary new guarantee semantics or optimization permissions.
+
+`by axiom` is rejected by default. Explicit project-level opt-in permits axioms and changes each accepted occurrence to a mandatory warning. Tool policy may promote that warning back to an error. Each axiom establishes only its exact declared guarantee; it cannot fabricate type identity, initialization, ownership authority, lifetime validity, or other structural program-validity facts.
+
+Accepted axioms and all guarantees derived from them retain transitive axiom provenance through public contracts and bridge boundaries. Tooling must be able to report each accepted axiom and the derivation or dependency chain through which it is relied upon. Once accepted, the compiler may exploit the guarantee exactly like a proved one. If the assertion is false, the program or supplied environment is non-conforming; no runtime check or predictable fallback is required.
 
 Different guarantee kinds have different target shapes, for example `associative`, `commutative`, `inverse`, `linear`, and `monotonic`. Overloaded operations are identified by operand signature rather than by a bare symbol:
 
@@ -342,12 +354,12 @@ Named callables/operations are referenced by signature where overload resolution
 
 ```text
 guarantee linear(scale(real))
-guarantee inverse(toK(real u[°C]), toC(real u[K]))
+guarantee inverse(toK(real u[degC]), toC(real u[K]))
 ```
 
 These target expressions identify semantic declarations; they are not runtime invocations.
 
-Explicit mechanically checked proof syntax is unavailable pending [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarantee-001--mechanically-checked-proof-syntax):
+Mechanically checked proof-block syntax is not part of the first language version. Initial guarantee establishment consists of automatic compiler reasoning and project-authorized `by axiom`. A restricted proof language, including structural induction, is preserved as a non-normative deferred proposal under [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarantee-001--mechanically-checked-proof-syntax):
 
 ```text
 guarantee associative(MyStruct + MyStruct) {
@@ -357,7 +369,7 @@ guarantee associative(MyStruct + MyStruct) {
 
 Tests may provide evidence for a guarantee but do not establish compiler-exploitable truth.
 
-Related open items: [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarantee-001--mechanically-checked-proof-syntax), [`OPEN-GUARANTEE-002`](appendices/open-items.md#open-guarantee-002--trusted-axiom-policy).
+Related open item: [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarantee-001--mechanically-checked-proof-syntax).
 
 <a id="migrated-src-arch-generics-001"></a>
 ### Generic semantics and scope
@@ -372,9 +384,9 @@ The initial generic system supports:
 - domain constraints on generic values;
 - relationships between generic values where those relationships are already expressible through the domain system.
 
-Syntax v2 establishes explicit generic headers for structs and inline `?` binding for callable generics. The inference algorithm and advanced generic facilities remain open.
+Syntax v2 establishes explicit generic headers for structs and inline `?` binding for callable generics. Advanced generic facilities remain deferred.
 
-Related open items: [`OPEN-GENERIC-001`](appendices/open-items.md#open-generic-001--exact-generic-inference-algorithm), [`OPEN-GENERIC-002`](appendices/open-items.md#open-generic-002--associated-types-and-values), [`OPEN-GENERIC-003`](appendices/open-items.md#open-generic-003--arbitrary-compile-time-predicates), [`OPEN-GENERIC-004`](appendices/open-items.md#open-generic-004--specialization-hierarchies), [`OPEN-GENERIC-005`](appendices/open-items.md#open-generic-005--variadic-generic-parameter-packs).
+Related deferred items: [`OPEN-GENERIC-002`](appendices/open-items.md#open-generic-002--associated-types-and-values), [`OPEN-GENERIC-003`](appendices/open-items.md#open-generic-003--arbitrary-compile-time-predicates), [`OPEN-GENERIC-004`](appendices/open-items.md#open-generic-004--specialization-hierarchies), [`OPEN-GENERIC-005`](appendices/open-items.md#open-generic-005--variadic-generic-parameter-packs).
 
 <a id="migrated-src-arch-generic-types-001"></a>
 ### Generic type parameters
@@ -382,7 +394,7 @@ Related open items: [`OPEN-GENERIC-001`](appendices/open-items.md#open-generic-0
 A declaration may introduce one or more generic types:
 
 ```text
-struct Vector[T] {
+struct Vector<T> {
     ...
 }
 ```
@@ -397,7 +409,7 @@ MAPPING first(items: ?T[N d(0,)]) -> T
 
 Generic types are not runtime-erased by default.
 
-Related open items: [`OPEN-GENERIC-001`](appendices/open-items.md#open-generic-001--exact-generic-inference-algorithm).
+Generic inference uses the deterministic solver defined below.
 
 <a id="migrated-src-arch-interface-constraints-001"></a>
 ### Interface constraints
@@ -430,7 +442,7 @@ Generic declarations are therefore checked against their declared semantic guara
 
 This follows the general rule that guarantees must be established before they may be exploited.
 
-Related open items: [`OPEN-GENERIC-001`](appendices/open-items.md#open-generic-001--exact-generic-inference-algorithm).
+Generic constraints participate in the deterministic solver under [Generic inference](#generic-inference).
 
 <a id="migrated-src-arch-generic-values-001"></a>
 ### Generic semantic values
@@ -440,23 +452,23 @@ Generic parameters are not limited to types.
 A declaration may also introduce semantic values:
 
 ```text
-[N: int]
+<N: int>
 ```
 
 or values constrained by domains:
 
 ```text
-[N: int d(0,)]
+<N: int d(0,)>
 ```
 
 These parameters may participate in ordinary semantic type relationships:
 
 ```text
-struct Matrix[
+struct Matrix<
     T <- Numeric,
     M: int d(0,),
     N: int d(0,)
-] {
+> {
     data: T[M,N]
 }
 ```
@@ -464,7 +476,7 @@ struct Matrix[
 Relational constraints may reuse the normal domain system:
 
 ```text
-[M: int d(0,), N: int d[M,)]
+<M: int d(0,), N: int d[M,)>
 ```
 
 This avoids introducing a separate "const generic" system. Generic values are ordinary compiler-tracked semantic values used parametrically.
@@ -479,12 +491,16 @@ MAPPING transform(input: ?T[N]) -> ?U[N]
 
 without requiring a separately generated implementation for every possible value of `N`.
 
-Related open items: [`OPEN-GENERIC-001`](appendices/open-items.md#open-generic-001--exact-generic-inference-algorithm).
+Generic value constraints participate in the deterministic solver below.
 
 <a id="migrated-src-arch-generic-inference-001"></a>
 ### Generic inference
 
-Generic parameters are inferred from established semantic information at the use site.
+Generic parameters are inferred from established semantic information at the use site. The solver gathers constraints from every operand or argument and from the immediate expected result type. Expected types may propagate through the immediate assignment, argument, return, or nested-expression context, but never from later statements or unrelated uses.
+
+Type-pattern matching preserves nominal identities while matching type constructors structurally. Each generic type or value symbol must resolve to one exact semantic type or symbolic value expression. Already-bound symbols are equality constraints and are never rebound by a later `?`. After solving those equalities, the compiler verifies every nominal interface constraint, domain constraint, and compiler-understood relational constraint.
+
+The solver performs no defaulting, backtracking search, specialization ranking, or arbitrary theorem search. Zero solutions is a conflicting-constraints diagnostic. More than one solution, any unsolved symbol, or more than one valid overload candidate is an ambiguity diagnostic. Callers resolve ambiguity by supplying additional immediate type context; explicit generic arguments in ordinary call syntax are not available.
 
 For example:
 
@@ -507,7 +523,7 @@ If the available semantic information does not determine one valid generic insta
 
 Generic arguments are therefore primarily part of declarations rather than ordinary call syntax.
 
-Related open items: [`OPEN-GENERIC-001`](appendices/open-items.md#open-generic-001--exact-generic-inference-algorithm).
+Advanced solver facilities remain deferred with the other advanced generic mechanisms.
 
 <a id="migrated-src-arch-generic-relationships-001"></a>
 ### Generic relationships
@@ -561,13 +577,13 @@ The initial generic system should remain deliberately small. Struct declarations
 Struct headers include forms such as:
 
 ```text
-[T]
-[T <- Interface]
+<T>
+<T <- Interface>
 
-[N: int]
-[N: int d(0,)]
+<N: int>
+<N: int d(0,)>
 
-[M: int d(0,), N: int d[M,)]
+<M: int d(0,), N: int d[M,)>
 ```
 
 and combinations of those forms.
@@ -622,11 +638,11 @@ Semantic operations are callable-like contracts: they have typed operands and re
 
 This distinction must be explicit in source. Semantic operations therefore require their own declaration form/keyword rather than being silently inferred from an ordinary `MAPPING` declaration. Syntax v2 establishes `OPERATION` as the declaration spelling.
 
-For example, an arithmetic interface might conceptually declare:
+In this arithmetic interface, `R` is the right operand type and `T` is the result type.
 
 ```text
-interface Add[Rhs, Result] {
-    OPERATION add(this: Self, rhs: Rhs) -> Result
+interface Add<R, T> {
+    OPERATION add(this: Self, rhs: R) -> T
 }
 ```
 
@@ -671,7 +687,7 @@ Mathematical operator notation must not hide caller-visible mutation or ambient 
 ```text
 Point + Vector             -> Point
 Point - Point              -> Vector
-Matrix[M,N] * Matrix[N,P]  -> Matrix[M,P]
+Matrix<T, M, N> * Matrix<T, N, P>  -> Matrix<T, M, P>
 ```
 
 Mixed-type arithmetic does not require an artificial conversion to a common representation when an explicit nominal operation between the semantic types is established.
@@ -714,7 +730,7 @@ A **law** is a semantic guarantee expressing a relationship between values, invo
 
 Guarantees attach directly to the specific semantics they describe. They may be domain-constrained where the property holds only for established input domains, and they do not imply unrelated guarantees. For example, an operation may be invertible without being linear, or associative without being commutative.
 
-Like all semantic guarantees, these properties must be established. Built-in entities may have compiler-specified guarantees; other guarantees may be established through compiler reasoning, derivation from known guarantees, exhaustive proof for finite domains, or the explicit trusted `by axiom` form. The validation, audit, and trust policy for axioms remains open; see the [trusted-axiom decision](../design/decisions/trusted-axioms.md).
+Like all semantic guarantees, these properties must be established. Built-in entities may have compiler-specified guarantees; other guarantees may be established through compiler reasoning, derivation from known guarantees, exhaustive proof for finite domains, or the explicitly project-authorized trusted `by axiom` form. See the [trusted-axiom decision](../design/decisions/trusted-axioms.md).
 
 Once established, guarantees may be exploited wherever sound. Algebraic properties may permit reassociation, reordering, vectorization, reduction, and parallelization; transformation properties such as invertibility or linearity may permit composition, elimination, simplification, or stronger generic reasoning.
 
@@ -722,11 +738,11 @@ Interfaces and generic contracts may require established guarantees in addition 
 
 Additional guarantees do not create new callable kinds. They are orthogonal semantic facts layered on the entity whose behavior they constrain.
 
-Declaration syntax and the explicit `by axiom` form are established. Mechanically checked proof syntax and the trust/audit policy remain deferred. Guarantees are explicit, compiler-understood, connected to the exact semantic entity they describe, and reusable across type checking, generic constraints, optimization, testing, and verification.
+Declaration syntax, automatic establishment, and the project-gated `by axiom` trust/audit policy form the first-version guarantee mechanism. Mechanically checked proof syntax remains a deferred proposal. Guarantees are explicit, compiler-understood, connected to the exact semantic entity they describe, and reusable across type checking, generic constraints, optimization, testing, and verification.
 
 ---
 
-Related open items: [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarantee-001--mechanically-checked-proof-syntax), [`OPEN-GUARANTEE-002`](appendices/open-items.md#open-guarantee-002--trusted-axiom-policy).
+Related deferred proposal: [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarantee-001--mechanically-checked-proof-syntax).
 
 <a id="migrated-src-arch-units-001"></a>
 ### Units and Dimensional Analysis
@@ -786,8 +802,8 @@ A more general relationship may be affine or otherwise non-linear:
 
 ```text
 unit Celsius : Temperature {
-    OPERATION toBase(x: real u[°C]) -> real u[K] = x + 273.15
-    OPERATION fromBase(x: real u[K]) -> real u[°C] = x - 273.15
+    OPERATION toBase(x: real u[degC]) -> real u[K] = x + 273.15
+    OPERATION fromBase(x: real u[K]) -> real u[degC] = x - 273.15
 }
 ```
 
@@ -822,7 +838,7 @@ An explicitly materialized intermediate remains semantically visible:
 
 ```text
 k: real<3> u[K] = toK(x)
-c: real<3> u[°C] = toC(k)
+c: real<3> u[degC] = toC(k)
 ```
 
 Here `k` is a genuine `real<3>` materialization boundary, so information may be weakened by its declared precision before conversion back.
@@ -841,4 +857,4 @@ Related open items: [`OPEN-GUARANTEE-001`](appendices/open-items.md#open-guarant
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.
+All authoritative source-map rows owned by this chapter are reconciled.

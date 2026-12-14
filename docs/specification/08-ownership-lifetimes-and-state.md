@@ -1,12 +1,10 @@
 # Ownership, Lifetimes, and State
 
-> Status: Draft<br>
+> Status: Implementable<br>
 > Authority: Normative<br>
 > Applies to: Common, Bridge<br>
-> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`, `OPEN-EXEC-002`, `OPEN-EXEC-003`, `OPEN-OWNERSHIP-001`, `OPEN-OWNERSHIP-002`, `OPEN-OWNERSHIP-003`, `OPEN-OWNERSHIP-004`, `OPEN-STATE-001`, `OPEN-ALLOCATOR-001`, `OPEN-ALLOCATOR-002`, `OPEN-BRIDGE-002`, `OPEN-CONCURRENCY-003`, `OPEN-EXEC-004`
-
-Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
+> Last reconciled from: syntax v2 and foundational architecture v5 — Phase 5 review<br>
+> Open items: `OPEN-STATE-001`, `OPEN-ALLOCATOR-002`
 
 ## Purpose
 
@@ -68,13 +66,70 @@ release x
 <a id="migrated-src-syn-allocator-001"></a>
 ### Allocator-context syntax
 
-Allocators are always explicit at the execution root. Nested code inherits the active allocator unless it establishes another allocator context. Allocator contexts/blocks use `@allocator`, and a single expression/result can select an allocator with the same syntax.
+Allocators are always explicit at the execution root. Nested code inherits the active allocator unless it establishes another allocator context. Allocator contexts/blocks use `@allocator`, and a suffix on an expression selects the allocator for its intermediate and final results.
+
+An allocator is named through the general protocol-registration declaration rather than through an ordinary value binding:
+
+```text
+register scratch: Allocator<infallible> = Arena(...)
+register reserved: Allocator<infallible> = try Arena<infallible>(...)
+register resilient: Allocator<fallible> = Arena(...) fallback [reserve, system]
+```
+
+`register` is the single protocol-registration keyword. The declared type must be the compiler-owned `Allocator<mode>` protocol; the concrete implementation type is supplied by the initializer and must conform to that protocol. A concrete allocator type after `:` is invalid. The fallibility mode is a protocol type parameter, not a runtime constructor argument.
+
+Allocator construction is an ordinary callable operation whose declared errors are independent of allocator mode. `Allocator<infallible>` promises infallible allocation only after successful registration; constructing such an allocator may still return an ordinary error. Non-top-level construction must handle, propagate, or convert that error normally. A top-level allocator registration is a package-initialization boundary: any constructor error implicitly becomes `crash`, previously initialized top-level state is cleaned, and no entry begins. Top-level registrations do not require postfix `?!`.
+
+`Allocator<mode>` is an inspectable compiler-owned protocol. User-defined allocator implementations are structs implementing that protocol, subject to allocator-specific restrictions. Registered allocator instances and allocator-implementation structs are not ordinary values: in particular, they cannot be stored in ordinary structs or consumed by generic algorithms over ordinary values. Allocator selection cannot flow through runtime values. None of these restrictions limits ordinary ownership transfer of values whose storage is backed by an allocator.
+
+Allocator implementations do not take other registered allocators as mandatory backing objects. Representation implementations instead obtain root regions through registered `MemoryProvider` objects, receive already-claimed regions during construction, or operate entirely over fixed storage. They may use ordinary private implementation helpers for heap, arena, pool, free-list, or similar strategy logic; those helpers are not nested allocator registrations. A shared region pool is exposed through a `MemoryProvider`, not by making an allocator registration into a runtime value.
+
+Fallback is allocator-protocol registration policy rather than a field or operation of `Allocator<mode>`. A registration targeting `Allocator<mode>` may append `fallback [name, ...]`, giving an ordered list of statically resolvable allocator registrations. This bracketed form is compiler-owned static registry metadata, not an ordinary array value; it cannot be stored, returned, computed at runtime, or exposed through an `OPERATION`. Omitting the clause means no fallback. Separate registrations of the same allocator implementation may declare different fallback lists.
+
+An allocation request first uses the registered allocator itself, then advances through its fallback registrations in source order after `error<Allocation>`. If every candidate fails, the final result follows the registering allocator's fallibility mode. Cleanup and deallocation route directly to the allocator recorded in the resulting region's provenance rather than searching the fallback sequence. Registration cycles, fallback lifetimes shorter than the registration that depends on them, and concurrency contracts incompatible with possible use are compile errors.
+
+`ResizeOutcome` is a compiler-owned enum:
+
+```text
+enum ResizeOutcome {
+    Satisfied
+    Unchanged
+}
+```
+
+`Satisfied` means the resulting region satisfies the request. It includes both an actual in-place change and a no-op when the region already satisfied the request. `Unchanged` means the request was not satisfied and the original region remains identical. An `error<Allocation>` likewise leaves the original region unchanged. An unsupported resize is treated as `Unchanged` by the compiler.
+
+In the declaration below, `M` is the mode parameter. The notation `Allocator<mode>` in prose stands for either `Allocator<fallible>` or `Allocator<infallible>`. The inspectable compiler-owned protocol has five required methods.
+
+```text
+protocol Allocator<M> {
+    WITHIN allocate(mut this: Self, request: MemoryRequest) ->
+        MemoryRegion | error<Allocation>
+
+    WITHIN deallocate(mut this: Self, unique region: MemoryRegion)
+
+    WITHIN resize(mut this: Self, mut region: MemoryRegion, request: MemoryRequest) ->
+        ResizeOutcome | error<Allocation> allows unsupported
+
+    WITHIN reallocate(mut this: Self, mut region: MemoryRegion, request: MemoryRequest) ->
+        none | error<Allocation> allows unsupported
+
+    WITHIN teardown(unique mut this: Self)
+}
+```
+
+Every method must be present. `deallocate` and `teardown` may use explicit normal no-op implementations but cannot return recoverable errors; an internal failure crashes. `resize` is in-place and never changes the region's base location. `reallocate` may move the region and preserves the common byte prefix. Its implementation may be unsupported, in which case the compiler may perform allocate-copy-deallocate. An unsupported resize behaves as an unavailable in-place attempt rather than as a program-visible error.
+
+The `mut region` parameters are transactional in/out places. A successful operation may update the caller's region capability. `ResizeOutcome.Unchanged`, `error<Allocation>`, or unsupported handling leaves the original region valid and unchanged. The implementation may temporarily move from the place only when definite initialization proves that every completing path restores a valid region; the protocol contract additionally requires the original region on a non-success path.
+
+Top-level `register` declarations targeting `Allocator<mode>` are permanent registrations. A non-top-level declaration owns its registration for the declaration's lexical scope: the name is visible within that scope, and scope completion deterministically deregisters it after all dependent values and joined tasks have completed cleanup. No ordinary `release` is required or permitted for this scope-owned registration.
 
 General:
 
 ```text
 @allocator { ... }     -- allocator context for scope
-expression @allocator  -- allocator context for one expression/result
+expression @allocator  -- intermediate and final results of this expression
+@Arena<infallible>(...) { ... } -- construct a scoped allocator context
 ```
 
 Examples:
@@ -92,16 +147,16 @@ tree: Tree = parse(source) @persistent
 node: Node = Node { value = value } @persistent
 ```
 
-Allocators are implementations of a built-in `Allocator` interface. Creating the root allocator is a special bootstrap context: execution begins with no implicit allocator, and allocation before a root allocator has been established is a compile error.
+Allocators implement the built-in `Allocator<mode>` protocol and are referenced through registered names. Creating the root allocator is a special bootstrap context: execution begins with no implicit allocator, and allocation before a root allocator has been established is a compile error.
 
-An entrypoint may construct its root allocator or receive one from its entry environment. The constructor invocation below is schematic because allocator construction remains open:
+An entrypoint may construct its root allocator or receive one from its entry environment:
 
 ```text
-entry BEYOND main() @ArenaAllocator(...) {
+entry BEYOND main() @Arena<infallible>(...) {
     ...
 }
 
-entry<allocator: Allocator> BEYOND main() @allocator {
+entry<allocator: Allocator<infallible>> BEYOND main() @allocator {
     ...
 }
 ```
@@ -111,7 +166,7 @@ entry<allocator: Allocator> BEYOND main() @allocator {
 <a id="migrated-src-syn-initialization-001"></a>
 ### Initialization-refinement syntax
 
-No specific keyword to declare an uninitialized state, but it can be checked in control flow:
+A declaration without an initializer starts uninitialized. The reserved words `initialized` and `uninitialized` test storage state in a refinement condition.
 ```
 value: T
 
@@ -126,12 +181,12 @@ if value is uninitialized {
 }
 ```
 
-Related open items: [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
+The exact binding and initialization state model is defined below under [Ownership, Access, and Allocator Semantics](#ownership-access-and-allocator-semantics).
 
 <a id="migrated-src-arch-initialization-001"></a>
 ### Initialization semantics
 
-Initialization is a storage state, not a universal `null` value. `uninitialized` is not another possible value of ever `T`, instead, storage can exist without currently containing a live `T`. Conceptually:
+Initialization is a storage state, not a universal `null` value. `uninitialized` is not another possible value of `T`, instead, storage can exist without currently containing a live `T`. Conceptually:
 ```
 storage for T
     ↓ initialize
@@ -150,7 +205,7 @@ if condition {
     x = 2
 }
 
-use(x)     -- valid
+inspect(x)     -- valid
 ```
 but:
 ```
@@ -160,21 +215,25 @@ if condition {
     x = 1
 }
 
-use(x)     -- compile error
+inspect(x)     -- compile error
 ```
 
 Uninitialized is a distinct separate concept from `none`, which is a valid value signifying absence.
 
 ---
 
-Related open items: [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
+Move, release, and rebinding transitions use the exact state model below.
 
 <a id="migrated-src-arch-refinement-001"></a>
 ### State refinement
 
-When control flow establishes a semantic fact about a value, the compiler uses a stronger version of that value's type within the region where the fact is known to hold. Types represent the strongest semantic facts currently established about a value; control flow may refine those facts, while mutation or escape may invalidate refinements that can no longer be guaranteed.
+When control flow establishes a semantic fact about a value, the compiler uses a stronger version of that value's type within the region where the fact is known to hold. Refinements attach to the current semantic state/version rather than merely to a variable spelling.
 
-Related open items: [`OPEN-OWNERSHIP-003`](appendices/open-items.md#open-ownership-003--refinement-invalidation).
+Every mutation applies a refinement transfer function. Facts proved invariant under the mutation are preserved; facts derivable from the previous state and operation semantics are transformed; facts the mutation may falsify are removed; and declared postconditions or compiler-established result facts are added. Direct assignment replaces value-dependent facts with those established for the new value. An opaque mutation conservatively removes every affected fact not guaranteed by the declared type or postcondition.
+
+Const access preserves refinements. A mutable call applies the transfer function to every potentially affected state after the call completes. Proven-disjoint fields or elements retain unrelated refinements. `copy` preserves source facts and establishes applicable facts on the independent copy. `move` transfers facts with the value and leaves its source binding uninitialized. `release` removes the source binding's live state. Known shared aliases track the same semantic state and therefore observe its typestate transitions.
+
+After joined concurrent mutation, affected states apply the same conservative transfer before task postconditions are added. A control-flow merge retains only facts established on every incoming path. `final` restricts binding initialization/rebinding and does not imply that the contained semantic value is immutable.
 
 <a id="migrated-src-arch-sum-refinement-001"></a>
 ### Sum refinement
@@ -229,7 +288,7 @@ y = move x
 -- x: uninitialized
 ```
 
-Related open items: [`OPEN-OWNERSHIP-003`](appendices/open-items.md#open-ownership-003--refinement-invalidation).
+Ownership-action refinement follows the general transfer rules above.
 
 <a id="migrated-src-arch-typestates-001"></a>
 ### Typestates
@@ -289,7 +348,7 @@ Typestate representation is compiler-controlled. When the active state is static
 
 ---
 
-Related open items: [`OPEN-OWNERSHIP-003`](appendices/open-items.md#open-ownership-003--refinement-invalidation).
+Typestate mutation and alias updates follow the general refinement transfer rules above.
 
 <a id="migrated-src-arch-ownership-001"></a>
 ### Ownership, Access, and Allocator Semantics
@@ -350,7 +409,17 @@ Allocators bound how long storage may exist; ownership determines which persiste
 
 The system deliberately expresses these semantic relationships directly while leaving pointers, references, relocation strategy, reference counting, physical addresses, and other representation choices to the compiler wherever possible.
 
-Related open items: [`OPEN-OWNERSHIP-001`](appendices/open-items.md#open-ownership-001--ownership-escape-rules), [`OPEN-OWNERSHIP-002`](appendices/open-items.md#open-ownership-002--alias-behavior), [`OPEN-OWNERSHIP-003`](appendices/open-items.md#open-ownership-003--refinement-invalidation), [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
+#### Exact state model
+
+A binding is a lexical name/place with a declared type, access and rebindability properties, and either an `uninitialized` state or one live authority to a semantic value. A semantic value and its mutable state are distinct from both the binding naming it and the physical storage backing it.
+
+Access and rebindability properties exist independently of initialization state. A declaration such as `mut x: T` may therefore name an uninitialized mutable place; `mut` governs permitted access once a live value exists, while assignment initializes or rebinds the place. A const-access place may likewise begin uninitialized and later receive a value. `final`, not const access, restricts the place to one successful initialization.
+
+A persistent authority is either the sole `unique` authority or one of one-or-more `shared` authorities over the same semantic state. Const or mutable access is an independent permission attached to a persistent authority or temporary access. Storage belongs to an allocator region and may be relocated or reused only when value semantics, active authorities, temporary accesses, and the allocator contract permit it. Representation identity is observable only where the representation dialect explicitly makes it contractual.
+
+`move` transfers the same value and authority and leaves its source binding uninitialized. `copy` creates an independent semantic value, storage relationship, and unique authority. `share` replaces a unique authority with shared authorities over the same state, or adds another authority to already-shared state. `release` consumes the binding's authority; the final authority triggers semantic cleanup. Assigning over a live rebindable binding cleans its old value during ordered assignment commit before installing the new authority.
+
+A `final` binding permits one successful initialization during its lexical lifetime. Moving or releasing its value leaves it permanently uninitialized; it cannot be initialized again. Persistent transfer from an existing binding into another binding or an ownership-taking argument requires explicit `move`, `copy`, or `share`. Fresh expression results transfer directly. `return x` is also a direct ownership transfer into the callable result and requires no `move` spelling; the returning binding is consumed as part of callable completion.
 
 <a id="migrated-src-arch-ownership-state-001"></a>
 ### Ownership state
@@ -437,7 +506,7 @@ The source binding returns to an uninitialized state after its live value has be
 
 Moving does not inherently require copying or relocating physical storage. The compiler may transfer ownership of the same backing representation where valid.
 
-Related open items: [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
+Move follows the exact state model above.
 
 <a id="migrated-src-arch-copy-001"></a>
 ### `copy`
@@ -457,11 +526,13 @@ unique b: T
 
 Copying is distinct from sharing: `copy` creates another value, while `share` creates another authority over the same semantic state.
 
-All fundamental semantic values are copyable by default. Aggregate values derive copyability recursively when all of their constituent values are copyable. A type for which semantic duplication is not valid may explicitly declare itself `uncopyable`, which also makes aggregates containing it uncopyable.
+All fundamental semantic values are copyable by default. Aggregate values derive copyability recursively when all of their constituent values are copyable. A type for which semantic duplication is not valid may explicitly declare itself `uncopyable`, which also makes aggregates containing it uncopyable. An interface may require `uncopyable`; every incorporating type then receives that property through conformance without repeating the declaration.
 
 `copy` guarantees an independent, semantically equivalent value; it does not require a literal memory copy. The compiler may duplicate storage, use copy-on-write or another representation strategy, or lower trivial cases to a direct memory copy. Resource duplication that has distinct effects or failure semantics is an ordinary operation rather than semantic `copy`. Allocator fallibility rules apply when implementing a copy requires allocation.
 
-Related open items: [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
+Copy follows the exact state model above.
+
+Opaque bridged objects have the additional explicit copy-policy requirement recorded by [DEC-BRIDGE-007](../design/decisions/bridge-lifecycle-interfaces.md): their representation implementation conforms to exactly one of `Bridge` or `CopyableBridge`, requiring inherited `uncopyable` or a `copy` method respectively, with cleanup required in both cases. Neither, both (including inherited conformance), or CopyableBridge combined with explicit or inherited uncopyable is a compile error. The current interface names are `Bridge` and `CopyableBridge`, subject to later revision. The required copy method creates a fresh independent equivalent result of the same bridged type; allocation failure follows the selected allocator mode. Cleanup receives temporary mutable access through `mut this: Self`, with compiler-retained teardown authority. Bridge lifecycle cleanup is compiler-only; explicit calls and extraction as a callable value are invalid. The copy hook explicitly declares `Self | error<Allocation>` in every allocator context, with ordinary hook error propagation and existing allocator-governed failure handling at the `copy` operation. The hook is compiler-only through ordinary `copy` syntax; explicit hook calls and callable-value extraction are invalid. The copy receiver is `this: Self`, providing temporary const access to the initialized source without ownership transfer. Both lifecycle interface declarations and every compiler hook invocation use the universal bare `BEYOND` contract, without concrete-effect narrowing. Copy and implicit teardown propagate those effects through containing aggregates and callers. The accepted signatures and remaining grammar integration are defined in [SPEC-11](11-representation-dialect-and-bridge.md#opaque-bridged-types-and-cleanup); other aggregate types retain the derivation rules above.
 
 <a id="migrated-src-arch-share-001"></a>
 ### `share`
@@ -487,7 +558,7 @@ The semantic value itself is not duplicated.
 
 Additional shares may be created from already shared state where permitted.
 
-Related open items: [`OPEN-OWNERSHIP-002`](appendices/open-items.md#open-ownership-002--alias-behavior), [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
+Persistent alias behavior is defined below with temporary access.
 
 <a id="migrated-src-arch-release-001"></a>
 ### `release`
@@ -506,7 +577,7 @@ For a shared resource, release ends one share. If no other shares remain, the fi
 
 `release` is not limited to ordinary values. The same semantic operation may apply to other owned resources where the concept of explicitly relinquishing ownership is meaningful.
 
-Related open items: [`OPEN-EXEC-003`](appendices/open-items.md#open-exec-003--cleanup-on-exit-paths), [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
+Exact exit cleanup order is defined in SPEC-06.
 
 <a id="migrated-src-arch-temporary-access-001"></a>
 ### Temporary access
@@ -544,7 +615,13 @@ This temporary-access model provides the semantic role commonly handled by expli
 
 A parameter without an ownership qualifier receives temporary access. `T` therefore means temporary const access by default, while `mut T` means temporary mutable access. A parameter declared `unique T` or `shared T` instead receives persistent ownership authority of that kind. The caller must explicitly establish that relationship, for example with `move` or `copy` for a unique parameter and `share` for a shared parameter. Ownership and access remain orthogonal, so a callable may for example take `unique T` ownership without receiving semantic mutation permission.
 
-Related open items: [`OPEN-EXEC-002`](appendices/open-items.md#open-exec-002--temporary-lifetime), [`OPEN-OWNERSHIP-002`](appendices/open-items.md#open-ownership-002--alias-behavior).
+Only `share` creates a persistent alias. Persistent aliases cover a whole semantic value; fields, array subranges, and other projections may receive temporary access but cannot become independent persistent aliases.
+
+Any number of temporary const accesses may overlap. A temporary mutable access may not overlap any other live access to the same semantic state. Creating another share, moving, releasing, or rebinding an authority is invalid while a conflicting temporary access remains live. Multiple `shared mut` authorities may mutate sequentially, but each active mutation must satisfy these access rules; concurrent mutation additionally requires the synchronization rules of SPEC-10.
+
+Fields or elements count as disjoint only where compiler reasoning proves their storage/state paths cannot overlap. Otherwise access checking treats them conservatively as overlapping. Physical pointer equality is not exposed by common ownership semantics; persistent alias identity is observable only through shared semantic state and permitted mutation.
+
+Temporary boundaries are defined in SPEC-06.
 
 <a id="migrated-src-arch-lifetime-001"></a>
 ### Lifetime hierarchy
@@ -567,7 +644,11 @@ These relationships are compile-time constraints wherever they can be establishe
 
 ---
 
-Related open items: [`OPEN-OWNERSHIP-001`](appendices/open-items.md#open-ownership-001--ownership-escape-rules), [`OPEN-EXEC-003`](appendices/open-items.md#open-exec-003--cleanup-on-exit-paths).
+A temporary access cannot escape its permitted operation/full-expression lifetime: it cannot be returned, stored, captured, placed into an aggregate, retained by a callee, or transferred to a longer-lived task. An owned value may escape a block or callable only through a destination whose ownership and lifetime contract accepts it. An unqualified temporary-access parameter cannot escape; a `unique` or `shared` ownership parameter may be retained according to its declared contract.
+
+Storage cannot escape its backing allocator. A uniquely owned value may move into a longer-lived allocator, permitting representation relocation. Shared state must first become provably unique or be independently copied into compatible storage. Aggregate storage and ownership cannot outlive any required backing relationship. Task transfer additionally obeys SPEC-10 lifetime and join rules.
+
+Cleanup order is defined in SPEC-06.
 
 <a id="migrated-src-arch-allocator-001"></a>
 ### Allocator Contexts
@@ -616,16 +697,49 @@ tree = parse(source) @persistent
 node = Node { ... } @persistent
 ```
 
-Syntax v2 establishes prefix `@allocator { ... }` for a scoped allocator context and postfix `expression @allocator` for one expression or result. Full precedence integration remains part of the concrete-grammar blocker.
+The prefix form `@name { ... }` changes the current allocator for the block. The [expression suffix](03-syntactic-grammar.md#expression-result-placement) `@name` sets result placement throughout the expression, including nested arguments and intermediate calls. An inner selection overrides the outer selection only for its own expression.
 
-Related open items: [`OPEN-OWNERSHIP-001`](appendices/open-items.md#open-ownership-001--ownership-escape-rules), [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
+For example, in `transform(build(source)) @persistent`, both calls return their results into `persistent` when storage is required. Existing `source` storage stays in place. Each callee inherits the caller's current allocator for its internal work and may establish its own scratch context. Selecting result storage introduces no extra materialization and does not change evaluation order, short-circuiting or cleanup points.
+
+Each required result allocation follows its selected registration's fallibility and fallback rules. An intermediate allocation can therefore fail before the final operation runs. Ordinary temporary cleanup still applies, even when an arena retains the backing bytes until teardown. An inner selection cannot waive lifetime or ownership checks on a result that escapes the expression.
+
+An `@name` context selects an existing registered allocator; it does not construct, own, deregister, or tear down that allocator. Leaving the block performs ordinary lexical cleanup for bindings declared in the block. A value transferred to an outer destination may survive the block only when its ownership lifetime remains within the registered allocator's lifetime.
+
+An inline constructor context such as `@Arena<infallible>(...) { ... }` creates an anonymous allocator registration, makes it current for the block, and deterministically deregisters it when the block ends. Values backed by that anonymous registration cannot escape the block.
+
+Ordinary callables do not use allocator annotations on their declarations. They inherit the caller's current allocator and may establish normal allocator registrations or contexts within the body. Entries retain their separate root-allocator annotation because no semantic caller exists to supply their initial context.
+
+The innermost applicable expression selection establishes the call's result allocator. Without a selection it defaults to the caller's current allocator. Internal allocator contexts do not replace it. Before internal allocator deregistration and callable cleanup, `return` constructs or transfers its result into result-allocator storage. A fresh or unique result may be placed there directly or relocated there; shared state that depends on a shorter internal allocator must be independently copied or is invalid.
+
+Allocator selection is statically resolved. Runtime choice is expressed by choosing between callables whose allocator choices are independently known at compile time, not by carrying allocator values through runtime data flow.
+
+Fallback selection is likewise static registry composition. It is configured independently for each registration using its ordered `fallback [...]` clause, not implemented by returning allocator values from the allocator protocol.
+
+Tasks inherit the current allocator by default, so sibling tasks normally use the same registered allocator. A task may override that choice with postfix selection, for example `task f() @scratch`, or with an inline allocator constructor. The selected registration must outlive the task; structured task joining ensures a registration declared outside the concurrent scope cannot deregister while those tasks remain active.
+
+Allocator concurrency uses ordinary ownership, access, call-graph, and concurrent-context checking rather than guarantee declarations. Potentially overlapping operations are accepted when they avoid mutable shared state, protect conflicting mutation with compiler-understood synchronization or atomic contracts, or delegate only to operations whose concurrent contracts permit the overlap. Unknown or external behavior prevents that validation unless its compiler-owned operation contract supplies the required concurrency semantics.
+
+An allocator implementation may explicitly opt out by declaring the compiler-owned `nonconcurrent` property in its implementing struct:
+
+```text
+struct ScratchArena<M> <- Allocator<M> {
+    nonconcurrent
+    ...
+}
+```
+
+Absence of `nonconcurrent` is not a programmer assertion of safety. The compiler must prove that the implementation and every transitive memory-provider or allocator dependency permit the potentially overlapping operations. If it cannot, the implementation is rejected unless declared `nonconcurrent`; `by axiom` cannot establish this property. The same opt-out and proof rule applies to custom `MemoryProvider` implementations.
+
+A concurrent scope is a compile error when potentially overlapping work may perform an allocator operation through a nonconcurrent registration. Merely enclosing nonallocating work is permitted when the compiler proves that the registration is not used; tasks may also select distinct concurrent-safe allocators explicitly.
+
+Allocator contexts apply the exact ownership and escape model above.
 
 <a id="migrated-src-arch-default-allocator-001"></a>
 ### Default allocator behavior
 
 Ordinary functions require no allocator annotation.
 
-They inherit the caller's current allocator, including its fallibility contract, for internal owning allocations and returned owning values unless they explicitly introduce another allocator context.
+They inherit the caller's current allocator, including its fallibility contract, for internal owning allocations. An internal allocator context changes body placement only. Returned owning values use the result allocator selected by the caller, which defaults to that same inherited allocator.
 
 For example:
 
@@ -637,11 +751,11 @@ MAPPING parse(source: str) -> Tree {
 
 may construct its returned `Tree` using storage appropriate to the caller's active allocator.
 
-A callable needing temporary storage may introduce an internal allocator. The `Arena(...)` construction below is schematic pending the allocator-construction contract:
+A callable needing temporary storage may introduce an internal registered allocator:
 
 ```text
 MAPPING parse(source: str) -> Tree {
-    scratch = Arena(infallible)
+    register scratch: Allocator<infallible> = Arena(...)
 
     @scratch {
         -- temporary internal work
@@ -656,7 +770,11 @@ The temporary allocator is internal implementation state and does not become sem
 <a id="migrated-src-arch-allocator-fallibility-001"></a>
 ### Allocator fallibility
 
-Fallibility is part of an allocator's explicit semantic contract and is chosen when the allocator is created. Exact construction syntax and required constructor contracts remain open under [`OPEN-ALLOCATOR-001`](appendices/open-items.md#open-allocator-001--allocator-construction-contract).
+Fallibility is part of an allocator's explicit semantic contract and is fixed by the `Allocator<mode>` protocol type named by the registration. It is not inferred, strengthened, or weakened from the concrete implementation, memory-provider behavior, or the registration's fallback chain. A fallible registration remains fallible even when its last fallback is infallible. An infallible registration tries its complete fallback chain before converting final allocation failure into `crash`.
+
+`MemoryProvider.claim` always exposes `error<Allocation>` to representation allocator implementation code. The allocator registration mode determines whether an exhausted request exposes that error to allocating program code or converts it to `crash`.
+
+The mode governs allocation requests after successful registration, not construction. Constructors are ordinary callables and may declare independent recoverable errors. A top-level registration targeting `Allocator<mode>` implicitly converts such an error into package-initialization `crash`; other construction sites use ordinary error handling.
 
 An **infallible allocator** promises successful allocation within its semantic contract. Failure of the execution environment to honor that contract is outside normal recoverable program semantics rather than an `AllocationError` silently introduced into every allocating expression.
 
@@ -666,7 +784,7 @@ Required standard allocator strategies and which support fallible or infallible 
 
 A callable may use a fallible allocator without exposing its failure when it can prove the required allocation succeeds or recover internally while preserving the same declared semantic result. If observable success or failure depends on mutable allocator availability, that dependency must be reflected in the callable's semantic boundary and cannot remain a `MAPPING` implementation detail.
 
-Related open items: [`OPEN-EXEC-004`](appendices/open-items.md#open-exec-004--failure-and-return-completion-behavior).
+Allocation errors and crashes follow the completion and cleanup order defined in SPEC-06.
 
 <a id="migrated-src-arch-allocator-region-001"></a>
 ### Allocators as lifetime regions
@@ -702,7 +820,7 @@ x: T
     x = makeT()
 }
 
-use(x)      -- error: x is uninitialized
+inspect(x)      -- error: x is uninitialized
 ```
 
 This follows the general initialization model:
@@ -717,14 +835,14 @@ uninitialized
 
 Allocator lifetime therefore constrains the value, not necessarily the lexical lifetime of the binding that once contained it.
 
-Related open items: [`OPEN-OWNERSHIP-001`](appendices/open-items.md#open-ownership-001--ownership-escape-rules), [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
+This region behavior follows the exact binding/value/storage model above.
 
 <a id="migrated-src-arch-allocator-cleanup-001"></a>
 ### Deterministic allocator cleanup
 
-Allocators are themselves owned resources and are cleaned up deterministically when their lifetime ends. Values may not outlive the allocator backing their storage.
+An allocator registration is a special compiler-tracked resource, not an ordinary owned value. The allocator registry holds its implementation instance and lifetime authority. Values may not outlive the registered allocator backing their storage.
 
-Ending an allocator context is stronger than releasing an individual value.
+Leaving an allocator context does not end the allocator registration. It ends ordinary lexical bindings introduced by that context, while values transferred to valid longer-lived destinations remain bounded by the allocator registration.
 
 Conceptually:
 
@@ -736,7 +854,7 @@ Conceptually:
 }
 ```
 
-ends the lifetime of all storage dependent upon `@temporary`.
+cleans `a`, `b`, and `c` because their bindings end with the block. It does not by itself unregister `temporary`; an arena implementation may retain and reuse their backing storage.
 
 This gives the compiler freedom to implement allocator regions efficiently, including:
 
@@ -749,7 +867,7 @@ This gives the compiler freedom to implement allocator regions efficiently, incl
 
 The existing allocator model explicitly permits the compiler to eliminate allocator metadata and perform arena-like optimization where safe.
 
-Related open items: [`OPEN-EXEC-003`](appendices/open-items.md#open-exec-003--cleanup-on-exit-paths).
+When a non-top-level allocator registration's scope ends, every value and joined task still dependent on that registration is cleaned before deregistration and backing-storage teardown. Top-level registrations remain permanent. Allocator teardown participates in the deterministic cleanup order defined in SPEC-06. Ending a contained value earlier does not permit early arena-storage reclamation unless the allocator contract allows it.
 
 <a id="migrated-src-arch-allocator-move-001"></a>
 ### Moving between allocators
@@ -784,8 +902,8 @@ This follows the broader rule that semantic identity is independent of storage i
 
 ---
 
-Related open items: [`OPEN-OWNERSHIP-001`](appendices/open-items.md#open-ownership-001--ownership-escape-rules), [`OPEN-OWNERSHIP-004`](appendices/open-items.md#open-ownership-004--binding-value-authority-and-storage-relationship).
+Cross-allocator movement follows the escape and authority rules above.
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.
+All authoritative source-map rows owned by this chapter are reconciled.

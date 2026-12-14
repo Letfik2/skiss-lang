@@ -1,12 +1,10 @@
 # Callables, Effects, and Errors
 
-> Status: Draft<br>
+> Status: Implementable<br>
 > Authority: Normative<br>
 > Applies to: Common, Bridge<br>
-> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`, `OPEN-EXEC-004`, `OPEN-BRIDGE-002`, `OPEN-RESOURCE-001`, `OPEN-RESOURCE-002`, `OPEN-EXEC-003`, `OPEN-TYPE-001`, `OPEN-GUARANTEE-002`
-
-Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
+> Last reconciled from: syntax v2 and foundational architecture v5 — Phase 5 review<br>
+> Open items: `OPEN-RESOURCE-001`, `OPEN-RESOURCE-002`
 
 ## Purpose
 
@@ -28,6 +26,18 @@ This chapter covers `MAPPING`, `WITHIN`, and `BEYOND`; higher-order callable val
 
 Rules below reconcile established syntax and semantics from current authoritative sources. Source anchors preserve traceability through the [source map](appendices/source-map.md). Unless labeled otherwise, rule statements are normative; examples are illustrative, and implementation freedom permits only behavior-preserving choices.
 
+### Compiler-owned bodyless callables
+
+A compiler-owned callable without a Skiss implementation body is explicitly declared with the `compiler` modifier:
+
+```text
+compiler KIND name(arguments) -> result-type
+```
+
+KIND remains MAPPING, WITHIN, or BEYOND. Only compiler/toolchain-owned declarations may introduce these implementations; program code cannot obtain compiler implementation authority by adding the modifier. The declaration has no Skiss body. Its complete typed contract and specified behavior, including effects, errors, guarantees, and ownership/lifetime obligations, remain inspectable.
+
+The modifier identifies implementation ownership; it does not alter ordinary invocation, callable compatibility, kind, effects, errors, or materialization. A signature-only interface or protocol method whose implementation is source-written is not thereby a compiler intrinsic. Existing `compiler interface` contracts retain inspectable implementation hooks, while plain `protocol` already identifies a compiler-owned category and gains no additional modifier. [DEC-COMPILER-001](../design/decisions/compiler-owned-bodyless-callables.md) records these decisions. Bodyless semantic OPERATION declarations follow the corresponding rule in [chapter 9](09-generics-operations-and-units.md#declared-operations) without becoming a fourth callable kind.
+
 <a id="migrated-src-syn-callable-001"></a>
 ### Callable syntax and values
 
@@ -36,6 +46,24 @@ General form:
 ```text
 [visibility] KIND<optional-kind-parameters> name(arguments) -> result-type
 ```
+
+A callable inherits its caller's current allocator. It may establish ordinary internal allocator registrations and contexts inside its body:
+
+```text
+MAPPING build(source: str) -> Tree {
+    register scratch: Allocator<infallible> = Arena(...)
+
+    @scratch {
+        -- internal work
+    }
+
+    return buildResult()
+}
+```
+
+Ordinary callable declarations do not carry allocator-constructor annotations. Entries retain their distinct root-allocator syntax.
+
+The call site uses the innermost enclosing [expression result selection](03-syntactic-grammar.md#expression-result-placement), defaulting to the caller's current allocator. The callee still inherits the caller's current allocator for internal work. This result-placement contract is available to lowering without becoming an ordinary runtime allocator value. `return` materializes or transfers the result into that allocator before internal allocators deregister and before local cleanup completes. A fresh or uniquely owned result may be constructed directly there or relocated there. Shared state backed only by an internal allocator cannot be relocated and therefore requires an independent copy into result storage or is rejected.
 
 Callable kinds are:
 - `MAPPING`: mathematical mapping over explicit inputs; deterministic and without observable ambient/external effects.
@@ -88,7 +116,7 @@ error<SensorFailure, OutOfRange>
 
 Failure behavior separates recoverable error values from unrecoverable `crash`, as defined in the following sections.
 
-Related open items: [`OPEN-EXEC-003`](appendices/open-items.md#open-exec-003--cleanup-on-exit-paths), [`OPEN-EXEC-004`](appendices/open-items.md#open-exec-004--failure-and-return-completion-behavior).
+Exit and failure cleanup order is defined by [SPEC-06](06-expressions-and-execution.md#completion-and-cleanup-order).
 
 <a id="migrated-src-syn-recoverable-failure-001"></a>
 ### Recoverable-failure syntax
@@ -118,6 +146,10 @@ error AccessDenied {
 ```text
 config: Config = try loadConfig(path)
 ```
+
+In `try load() + 1`, propagate an error from `load()` before addition. Parentheses select a larger operand when that expression itself can fail. For example, `try (total // count)` propagates `DivideByZero` when the divisor may be zero. In `try (load() + 1)`, the addition must type-check before propagation applies. An outer `try` cannot extract the successful integer from a fallible operand inside the addition.
+
+When its operand is an explicit conversion, `try value to Target` means `try (value to Target)`. A separate intermediate binding expresses the less common case where an earlier fallible value must be propagated before a later conversion.
 
 <a id="migrated-src-syn-unrecoverable-failure-001"></a>
 ### Unrecoverable-failure syntax
@@ -151,7 +183,7 @@ Compare with `try`.
 
 ---
 
-Related open items: [`OPEN-EXEC-004`](appendices/open-items.md#open-exec-004--failure-and-return-completion-behavior).
+`crash`, `assert`, and `?!` use the deterministic unwinding contract in SPEC-06.
 
 <a id="migrated-src-syn-resource-001"></a>
 ### Resource declaration syntax
@@ -216,7 +248,7 @@ The compiler checks that every propagated error belongs to the enclosing callabl
 
 ---
 
-Related open items: [`OPEN-EXEC-004`](appendices/open-items.md#open-exec-004--failure-and-return-completion-behavior).
+`try` propagation uses the return completion contract in SPEC-06.
 
 <a id="migrated-src-arch-panic-001"></a>
 ### Crash and assertion semantics
@@ -237,19 +269,19 @@ A reachable crash is incompatible with `MAPPING`, because `MAPPING` guarantees n
 
 So this is invalid as a genuine MAPPING contract:
 ```
-MAPPING divide(a: real, b: real) -> real {
+MAPPING divide(a: real<6>, b: real<6>) -> real<6> {
     assert(b != 0)
     ...
 }
 ```
 Instead:
 ```
-MAPPING divide(a: real, b: real d{(, 0) | (0,)}) -> real
+MAPPING divide(a: real<6>, b: real<6> d{(, 0) | (0,)}) -> real<6>
 ```
 or:
 ```
-MAPPING divide(a: real, b: real)
-    -> real | error<DivideByZero>
+MAPPING divide(a: real<6>, b: real<6>)
+    -> real<6> | error<DivideByZero>
 ```
 preserves the contract.
 
@@ -297,6 +329,10 @@ A `BEYOND` callable follows the same ownership and allocator rules but may addit
 
 <a id="migrated-src-arch-higher-order-001"></a>
 ### Higher-order Callables
+
+A comma at the parameter list's own depth starts the next parameter. In `MAPPING(MAPPING(int) -> int, bool)`, the second parameter is `bool`. To accept one callable returning two results, write `MAPPING((MAPPING(int) -> int, bool))`. See [nested callable types](03-syntactic-grammar.md#nested-callable-types).
+
+In a result list, the last ungrouped `->` at the current depth owns the following comma. A function declared with `-> MAPPING(int) -> int, bool` returns one callable. Invoking that callable supplies two results. With `-> (MAPPING(int) -> int), bool`, invoking the outer function supplies two results. Check return statements, direct forwarding and destination counts against the signature of the callable actually invoked.
 
 Callables are first-class semantic values. A callable value has a callable type containing its callable kind, parameter types and guarantees, result type, and other relevant semantic contracts.
 
@@ -352,7 +388,7 @@ The same rule applies to callable kind, domains, ownership/access requirements, 
 
 ---
 
-Related open items: [`OPEN-TYPE-001`](appendices/open-items.md#open-type-001--type-identity-and-compatibility-rules).
+This variance is the callable application of [SPEC-05 type compatibility](05-types-and-static-semantics.md#type-identity-and-compatibility).
 
 <a id="migrated-src-arch-resource-refinement-001"></a>
 ### External Resource Refinement
@@ -426,8 +462,12 @@ Sound external-resource inference also requires encapsulation: normal semantic c
 
 ---
 
-Related open items: [`OPEN-GUARANTEE-002`](appendices/open-items.md#open-guarantee-002--trusted-axiom-policy).
+Trusted assertions made at this boundary follow the project-gated axiom policy in SPEC-09.
+
+A callable declared directly in a representation-dialect `foreign C` block must explicitly be `BEYOND`; `MAPPING`, `WITHIN`, and callable-kind inference are unavailable for foreign declarations. This preserves a conservative effect boundary when the compiler cannot inspect the implementation. Any ordinary wrapper invoking that foreign callable therefore remains transitively `BEYOND`. A future trusted mechanism for narrower foreign contracts is deferred and does not weaken this rule.
+
+Because a foreign callable has no inspectable body, bare `BEYOND` gives it the universal external effect, which conservatively overlaps every resource. `BEYOND<resource, ...>` may instead declare a narrower allowed resource set. That declaration is trusted like any other primitive external-resource boundary and requires no foreign-specific opt-in. If the implementation observes or affects an undeclared external resource, the supplied foreign environment is non-conforming.
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.
+All authoritative source-map rows owned by this chapter are reconciled.

@@ -1,12 +1,10 @@
 # Conformance and Notation
 
-> Status: Draft<br>
+> Status: Implementable<br>
 > Authority: Normative<br>
 > Applies to: Common, Semantic dialect, Representation dialect, Bridge, Toolchain<br>
-> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`
-
-Phase 4 reconciled authority, status, and documentation rules. Chapters remain Draft while their explicit Phase 5 blockers remain open.
+> Last reconciled from: syntax v2 and foundational architecture v5 — Phase 5 review<br>
+> Open items: None
 
 ## Purpose
 
@@ -69,7 +67,7 @@ Code blocks and schematic forms are examples unless surrounding text explicitly 
 
 Status describes specification readiness, not compiler progress. Each chapter states authority, applicability, last reconciliation source, and open items.
 
-Related open item: [`OPEN-SCOPE-001`](appendices/open-items.md#open-scope-001--first-compiler-feature-baseline).
+The first compiler targets the full documented baseline under [`DEC-SCOPE-001`](../design/decisions/first-compiler-scope.md). Every current open blocker requires resolution before Phase 5 completes; already-deferred items receive a separate final review.
 
 ## Open and deferred behavior
 
@@ -91,4 +89,4 @@ Canonical migration terms are indexed in [terminology registry](appendices/termi
 
 ## Migration state
 
-All migration-guide and source-preamble rows owned by this chapter are reconciled and linked from [source map](appendices/source-map.md). Chapter remains **Draft** pending first-compiler scope and later implementation-blocker decisions.
+All migration-guide and source-preamble rows owned by this chapter are reconciled and linked from [source map](appendices/source-map.md).

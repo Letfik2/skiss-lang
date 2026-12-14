@@ -1,12 +1,10 @@
 # Types and Static Semantics
 
-> Status: Draft<br>
+> Status: Implementable<br>
 > Authority: Normative<br>
 > Applies to: Common, Semantic dialect, Representation dialect<br>
-> Last reconciled from: syntax v2 and foundational architecture v5 — phase 4 reconciliation complete; see source map<br>
-> Open items: `OPEN-SCOPE-001`, `OPEN-TYPE-001`, `OPEN-TYPE-002`, `OPEN-CONVERSION-001`, `OPEN-GENERIC-001`, `OPEN-OWNERSHIP-003`, `OPEN-STATE-001`, `OPEN-EXEC-001`, `OPEN-LEX-002`, `OPEN-LEX-005`, `OPEN-NUMERIC-001`, `OPEN-STRING-001`, `OPEN-ENUM-001`, `OPEN-REPRESENTATION-007`
-
-Phase 4 reconciled and normalized all authoritative material assigned to this chapter. Open items remain unavailable or unresolved until later phases.
+> Last reconciled from: syntax v2 and foundational architecture v5 — Phase 5 review<br>
+> Open items: `OPEN-STATE-001`, `OPEN-STRING-001`, `OPEN-ENUM-001`, `OPEN-REPRESENTATION-007`
 
 ## Purpose
 
@@ -67,6 +65,8 @@ d[0, inf)
 ```
 
 A singleton may be written as `d[a, a]`, with `d[a]` as the preferred shorthand.
+
+Within a composite domain, intersection binds more tightly than union. In `d{[0, 5] | [10, 20] & [15, 25]}`, intersect the last two intervals first. The resulting domain is `d{[0, 5] | [15, 20]}`.
 
 Semantic `real` values never equal `-inf` or `inf`. See the [bounds-only infinity decision](../design/decisions/bounds-only-infinity.md).
 
@@ -206,20 +206,42 @@ Generally no visibility in interface. `Self` only in interface to mean "type of 
 
 Interface names are capitalized.
 
+Interfaces declare behavior, not storage. Interface fields are not part of the initial language; associated types or values remain a separate deferred extension.
+
+An interface may declare `uncopyable` as an ownership requirement. Every type incorporating that interface is uncopyable by conformance and does not repeat the declaration. This is a semantic requirement rather than inherited storage.
+
+An interface method may explicitly permit an unsupported implementation by appending `allows unsupported` to its signature:
+
+```text
+MAPPING resize(...) -> ResizeOutcome | error<Allocation> allows unsupported
+```
+
+An implementing method must still be present and must choose exactly one of two forms: a normal method body, or a body whose sole content is `unsupported`:
+
+```text
+MAPPING resize(...) -> ResizeOutcome | error<Allocation> {
+    unsupported
+}
+```
+
+Combining `unsupported` with declarations, statements, expressions, or other code in the same body is a compile error. A method that has not been granted this permission by its interface cannot use the unsupported body.
+
 ---
 
 <a id="migrated-src-syn-tuple-001"></a>
 ### Temporary-tuple syntax
 
-Tuples allowed as temporary internal structs for transferring values:
+Temporary multi-result transport allows a callable to return several values without declaring an explicit struct:
 ```
 MAPPING sumDiff(a: int, b: int) -> int, int {
     return a + b, a - b
 }
 
-sum: int, diff: int = sumDiff(a, b)
+sum: int, difference: int = sumDiff(a, b)
 ```
-Only `,` separated, no other syntax. No naming tuple values or types.
+Comma-separated forms are allowed only in callable result signatures, `return` value lists, direct forwarding returns, and matching multi-binding or multi-assignment targets. They are not general expressions or types. Arguments, nested tuples, arrays of tuples, named tuple declarations, tuple storage, and other ambiguous or persistent uses are invalid; an explicit struct is required instead.
+
+A destination list may mix new typed bindings, existing assignable targets, and the discard target `_` in any positions. `_` receives no binding or storage and may occur repeatedly. Destination arity must exactly match result arity.
 
 ---
 
@@ -361,7 +383,29 @@ Semantic code therefore uses `int d[0, 200000]` and `real<8> d[0, 1]` rather tha
 
 Domains and the rest of the common semantic type machinery apply in both dialects. For example, `real<6> d[0, 1]` and `real<6> d[-1e30, 1e30]` may use very different compiler-chosen representations in semantic code, while a representation type such as `u16 d[0, 1000]` simultaneously establishes an exact representation and a value domain in representation code.
 
-Related open items: [`OPEN-TYPE-001`](appendices/open-items.md#open-type-001--type-identity-and-compatibility-rules), [`OPEN-TYPE-002`](appendices/open-items.md#open-type-002--type-checking-and-inference-boundaries).
+#### Type identity and compatibility
+
+Named structs, enums, variants, and other named semantic types have nominal identity. Separate declarations are distinct even when their structures match. Interface satisfaction is likewise established nominally rather than inferred from matching members.
+
+An explicit `implements bridge struct` supplies the implementation of its linked semantic `bridge struct`; these are one bridged type identity, not independently declared counterpart types. [SPEC-11](11-representation-dialect-and-bridge.md#opaque-bridged-types-and-cleanup) owns this bridge relationship.
+
+A source value is assignable to a destination without an explicit conversion only when all applicable rules below hold:
+
+- their nominal type identities and type constructors match;
+- array element types are compatible, ranks are equal, and corresponding dimensions are provably equal;
+- for anonymous sums, treated as order-independent sets of distinct alternatives, every source alternative is accepted by the destination sum;
+- every destination guarantee is implied by established source guarantees, including domain containment, sufficient semantic precision, and required typestate;
+- ownership and access requirements are satisfied under chapter 8.
+
+A concrete alternative is assignable to an anonymous sum containing that alternative. A narrower anonymous sum is assignable to a wider anonymous sum; the reverse requires flow refinement proving the active alternative. Compatibility does not invoke user-defined conversion logic. Compiler-understood numeric and unit conversions are governed separately by their conversion rules.
+
+#### Type-checking and inference boundaries
+
+Module bindings, fields, callable parameters, and callable results require explicit declared types. Callable bodies never infer or alter their declared signatures, and later statements never provide type information to earlier declarations.
+
+`:=` remains restricted to right-hand syntax that manifestly exposes one complete type. Otherwise, expected type information propagates only through the immediate containing assignment, argument, return, or nested expression context. It may type contextual literals, filter overload candidates, and determine result-only generic symbols.
+
+Overload and generic inference succeeds only when exactly one valid candidate and one complete instantiation remain after checking the immediate context. The compiler performs no ranking or guessing between otherwise valid candidates.
 
 <a id="migrated-src-arch-type-families-001"></a>
 ### Type families
@@ -383,7 +427,7 @@ Related open items: [`OPEN-TYPE-001`](appendices/open-items.md#open-type-001--ty
 - raw bytes and explicit encodings
 - raw pointers and addresses
 - explicit alignment/layout/packing
-- ABI and calling-convention types
+- block-local foreign ABI types and calling-convention metadata
 
 **Shared aggregate types**
 - struct
@@ -401,7 +445,7 @@ These numeric widths are portable and required. Additional `iN`, `uN`, and `fN` 
 <a id="migrated-src-arch-integers-001"></a>
 ### Integers
 
-Domain information allows the compiler to choose appropriate representation.
+A semantic `int` is an exact integer of arbitrary magnitude. Domain information allows the compiler to choose an appropriate physical representation.
 
 ```
 int d[-255, 255]
@@ -409,7 +453,7 @@ int d[0, 200000]
 int d[0, 8]
 ```
 
-These contain radically different amounts of information and need not share a physical representation. The compiler may nevertheless calculate them in convenient machine registers while storing them more compactly.
+These contain radically different amounts of information and need not share a physical representation. The compiler may nevertheless calculate them in convenient machine registers while storing them more compactly. Resource exhaustion while representing or operating on a valid integer is a `crash`, not semantic integer overflow.
 
 <a id="migrated-src-arch-reals-001"></a>
 ### Reals
@@ -422,11 +466,11 @@ real<15>
 real<7> d[0, 1]
 real<7> d[-1e30, 1e30]
 ```
-In `real<P>`, `P` describes required **semantic precision**, while the domain describes the permitted value range. Neither determines the physical representation.
+In `real<P>`, `P` is a positive compile-time integer describing required **decimal significant-digit precision**, while the domain describes the permitted value range. Neither determines the physical representation. Concrete source declarations and signatures must specify `P`; bare `real` is only documentation shorthand for the semantic-real type family.
 
 A `real<P>` represents a semantic real value at a declared precision, together with the guarantee that program-visible behavior may rely on that precision but not on finer distinctions that happen to exist in an underlying representation.
 
-For example, using round-to-nearest with ties away from zero:
+Every semantic-real materialization uses round-to-nearest with ties away from zero:
 ```
 x: real<3>
 
@@ -456,11 +500,11 @@ The compiler may choose any physical representation and evaluation strategy that
 
 For example
 ```
-x: real d{(, 0) | (0,)}
+x: real<8> d{(, 0) | (0,)}
 ```
 may allow transformations that rely on x being non-zero, while:
 ```
-x: real d[0,)
+x: real<8> d[0,)
 ```
 may establish preconditions for transformations involving square roots or absolute values.
 
@@ -472,11 +516,11 @@ real<3> -> real<8>    -- cannot invent additional precision
 
 Comparisons and other observable operations must respect the semantic precision of their operands rather than exposing distinctions available only through hidden internal precision.
 
-The compiler is responsible for choosing sufficient internal precision to guarantee the required semantic result. Machine overflow, underflow, signed zero, or other artifacts of a particular physical representation must not affect semantic `real` behavior merely because that representation was selected.
+The compiler is responsible for choosing sufficient internal precision to guarantee the required semantic result. Machine overflow, underflow, signed zero, or other artifacts of a particular physical representation must not affect semantic `real<P>` behavior merely because that representation was selected.
 
-Semantic reals have one zero, no `NaN`, and no positive or negative infinity value. `-inf` and `inf` exist only as open domain-bound sentinels. An indeterminate, invalid, or divergent operation cannot yield `NaN` or infinity; its exact result or ordinary-error behavior remains open.
+Semantic reals have one zero, no `NaN`, and no positive or negative infinity value. `-inf` and `inf` exist only as open domain-bound sentinels. A `real<P>` stores finite values with an arbitrary decimal exponent. Semantic overflow and underflow therefore do not exist. Resource exhaustion while representing or operating on a valid value is a `crash`, not a numeric result.
 
-Overflow and underflow are defined at the semantic `real` level rather than by an underlying machine format. If one candidate representation cannot represent a required value, the compiler must use another valid representation where possible. Exact semantic range and overflow/underflow results remain open under [`OPEN-NUMERIC-001`](appendices/open-items.md#open-numeric-001--semantic-real-range-and-exceptional-results).
+Division or remainder by zero produces the ordinary error `DivideByZero`. Other mathematically undefined numeric operations produce `NumericDomain`. When established operand guarantees prove the operation valid, its result excludes that error alternative; otherwise the applicable error is part of the ordinary result type. Compile-time evaluation preserves the same error value and requires a diagnostic only when the surrounding type or control flow cannot accept or handle it.
 
 Numeric literals begin as exact mathematical values as far as possible:
 ```
@@ -491,7 +535,7 @@ The standard semantic forms of mathematical functions such as `sqrt`, `sin`, `co
 
 When IEEE representation and operation semantics themselves are part of the programmer's required contract, that code uses exact representation types such as `f32` and `f64` in the representation dialect rather than exposing those types in semantic source.
 
-Related open items: [`OPEN-EXEC-001`](appendices/open-items.md#open-exec-001--evaluation-order), [`OPEN-CONVERSION-001`](appendices/open-items.md#open-conversion-001--lossy-semantic-numeric-conversion), [`OPEN-NUMERIC-001`](appendices/open-items.md#open-numeric-001--semantic-real-range-and-exceptional-results).
+Observable evaluation follows [SPEC-06 execution order](06-expressions-and-execution.md#evaluation-order-and-assignment-commit).
 
 <a id="migrated-src-arch-booleans-001"></a>
 ### Booleans
@@ -524,7 +568,7 @@ graphemeCount(...)
 
 None of byte/code-point/grapheme semantics is privileged as the hidden meaning of `s[i]` or `s.length`.
 
-Related open items: [`OPEN-LEX-002`](appendices/open-items.md#open-lex-002--string-escaping-and-literal-grammar), [`OPEN-LEX-005`](appendices/open-items.md#open-lex-005--source-encoding-and-unicode-policy), [`OPEN-STRING-001`](appendices/open-items.md#open-string-001--string-access-and-counting-operations).
+Related open item: [`OPEN-STRING-001`](appendices/open-items.md#open-string-001--string-access-and-counting-operations).
 
 <a id="migrated-src-arch-structs-001"></a>
 ### Struct semantics
@@ -551,7 +595,8 @@ WITHIN accelerate(
 )
 ```
 
-Method-call syntax such as `particle.speed()`, is ergonomic syntax around the explicitly typed `this` parameter. `this` can therefore participate normally in:
+Methods use receiver-based method calls, such as `particle.speed()`. Functions use function calls, with ordinary module qualification where applicable. These forms are not interchangeable: a method cannot be invoked as a function by supplying its receiver as the first ordinary argument, and a function does not become callable through member syntax merely because it accepts that type. This supersedes the earlier ergonomic-syntax description under [DEC-CALLABLE-001](../design/decisions/method-and-function-call-forms.md). The explicitly typed `this` receiver still participates normally in:
+
 - ownership;
 - access;
 - mutability;
@@ -584,11 +629,13 @@ Physical flattening is a separate representation decision.
 <a id="migrated-src-arch-tuples-001"></a>
 ### Temporary-tuple semantics
 
-Temporary tuples are unnamed comma-separated temporary aggregates used to transfer multiple values. They have no named declaration form. Parentheses may group a tuple expression but are not part of tuple syntax.
+Temporary tuples are unnamed compiler-managed transport for moving multiple callable results directly into matching destinations. They are not first-class values, cannot be stored or passed as one argument, and cannot be nested. Parentheses do not enable additional tuple forms.
 
 ```skiss
-int, str, Vec3
+MAPPING inspect(value: T) -> int, str, Vec3
 ```
+
+Arity must match exactly between callable result signature, each return form, and receiving multi-binding or multi-assignment target. `return invocation()` may directly forward matching multi-results without exposing a first-class tuple. Cases requiring other composition or persistence use an explicit nominal struct.
 
 <a id="migrated-src-arch-interfaces-001"></a>
 ### Interface semantics
@@ -607,6 +654,10 @@ struct Circle <- Shape {
 
 Interface inheritance means contract inheritance only. There is no implicit state inheritance.
 
+Interfaces do not declare instance fields. State required by an implementation belongs to the implementing struct. Associated semantic types or values may later provide compile-time metadata, but are not initial interface storage.
+
+An interface-level `uncopyable` declaration makes every incorporating type uncopyable. The property composes through ordinary conformance and aggregate copyability; each implementation need not redeclare it.
+
 Interfaces can contain:
 - callable kinds;
 - semantic-operation contracts;
@@ -615,6 +666,42 @@ Interfaces can contain:
 - established semantic guarantees or laws required by the contract;
 - method signatures;
 - potentially associated semantic types/values later.
+
+An explicitly permitted `{ unsupported }` implementation is a compile-time capability declaration, not a runtime result value and not an omitted method. The interface or compiler-owned protocol using that capability must define what happens when the operation is unavailable; permission alone does not invent fallback behavior for an ordinary interface call.
+
+#### Compiler-owned lifecycle interfaces
+
+The compiler-owned `ForeignMemoryHandle` interface uses preliminary `compiler interface` declaration wording and carries an explicitly specified compiler interaction: final authority loss invokes its consuming cleanup method. Ordinary user-declared interfaces do not acquire such behavior from method names or nominal conformance alone. The interface contract and compiler jointly define the interaction; it requires no registered implementation instance. SPEC-11 owns that foreign handle contract.
+
+The accepted bridge direction adds two compiler-owned lifecycle interfaces for bridged objects: `Bridge` requires inherited `uncopyable` and `cleanup`; `CopyableBridge` requires `copy` and `cleanup`. Exactly one is required, including inherited conformance; neither, both, or CopyableBridge combined with explicit or inherited uncopyable is a compile error. Lifecycle cleanup receives temporary mutable access through `mut this: Self`, with teardown authority retained by the compiler. Both use `compiler interface`. Only compiler/toolchain code may declare these contracts; program code implements them through ordinary nominal conformance. Bridge lifecycle cleanup is compiler-only; explicit calls and extraction as a callable value are compile errors. The copy hook explicitly declares `Self | error<Allocation>` in every allocator context, while the `copy` operation retains existing allocator-governed failure handling. The hook is compiler-only through ordinary `copy` syntax; explicit hook calls and callable-value extraction are compile errors. The copy receiver is `this: Self`, providing temporary const access without ownership transfer. Both compiler-owned lifecycle interfaces declare bare `BEYOND` methods, and every compiler hook invocation retains that universal effect regardless of a narrower concrete implementation. The lifecycle requirement applies only to bridged types, not callable bridge declarations. [SPEC-11](11-representation-dialect-and-bridge.md#opaque-bridged-types-and-cleanup) owns these contracts. See [DEC-BRIDGE-007](../design/decisions/bridge-lifecycle-interfaces.md).
+
+#### Compiler-owned protocols
+
+A `protocol` is an inspectable compiler-owned nominal contract. It is distinct from an ordinary `interface`: user code may declare interfaces, but only the compiler or toolchain may declare protocols. The `protocol` keyword is reserved so tooling can display the same source-shaped contract that implementations are checked against.
+
+```text
+protocol Allocator<M> {
+    ...
+}
+
+struct Arena<M> <- Allocator<M> {
+    ...
+}
+```
+
+A protocol may define method signatures, permitted `unsupported` implementations, compiler-recognized properties, authority or state transitions, registration metadata, and protocol-specific static checks. These additions can grant compiler-controlled behavior that an ordinary user-declared interface cannot create.
+
+Protocol conformance includes normal nominal and type checking plus every mechanically enforceable obligation named by that protocol. The compiler does not thereby prove arbitrary implementation algorithms correct. For example, it can enforce `MemoryRegion` authority transitions and reject unverified concurrent use while still treating the provider or allocator implementation as responsible for the behavior promised by its method bodies.
+
+Protocol implementations must be registered before protocol operations are used. A registration has the general form:
+
+```text
+register name: ProtocolType = implementation-expression
+```
+
+The declared type after `:` must be the protocol being registered, never merely the concrete implementation type. The initializer must produce an implementation of that protocol. This keeps the selected compiler contract explicit and remains unambiguous when one concrete type implements more than one protocol.
+
+The compiler-owned registry owns and pins the implementation instance for the registration lifetime. A registration name is statically resolved and exposes the protocol contract rather than becoming an ordinary movable runtime value. Top-level registrations are permanent. If a top-level registration initializer produces a recoverable error, package initialization converts it to `crash`, cleans previously initialized top-level state, and starts no entry; no postfix `?!` is required. A local registration handles initializer errors normally and ends at its lexical scope only after every dependent value, capability, and joined task has completed cleanup. Declaration order does not govern top-level visibility; the compiler establishes a valid initialization dependency order and rejects cycles. Individual protocols define their permitted operations, additional registration clauses, anonymous scoped forms, and any stronger lifetime or failure rules.
 
 Generic code retains concrete type information: `MAPPING area(value: ?T <- Shape) -> real`. This avoids losing semantic and optimization information.
 
@@ -675,7 +762,7 @@ This distinction is useful for concurrency as well. Where the domain proves dist
 
 ```text
 concurrent {
-    task(i in [0,N)) update(data[i])
+    task(i in d[0,N)) update(data[i])
 }
 ```
 
@@ -707,15 +794,15 @@ Actual runtime representation can remain compact.
 
 Error domains can restrict possible errors: `error<FileNotFound, AccessDenied>`. Thus a fallible function can simply return a sum:
 ```
-MAPPING parse(source: str)
-    -> AST | error<InvalidSyntax, UnexpectedEnd>
+MAPPING parse(source: str) ->
+    AST | error<InvalidSyntax, UnexpectedEnd>
 ```
 This remains a total `MAPPING` function: an error is a valid declared result.
 
 If rich application-specific information is needed, create ordinary structured data containing an error:
 ```
 struct ParseFailure {
-    error: error
+    cause: error
     position: int
 }
 ```
@@ -731,4 +818,4 @@ struct ParseFailure {
 
 ## Migration state
 
-All authoritative source-map rows owned by this chapter are reconciled. Chapter remains **Draft** until later implementation blockers close.
+All authoritative source-map rows owned by this chapter are reconciled.

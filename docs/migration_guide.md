@@ -368,7 +368,7 @@ Completion condition: all current authoritative content appears in the new struc
 
 ### Phase 4 — Reconcile and normalize
 
-Status: **Complete**. Chapters remain Draft and Phase 5 blockers remain open.
+Status: **Complete**. Chapters entered Phase 5 as Draft with explicit blockers.
 
 - Resolve terminology drift.
 - Apply confirmed later decisions from syntax v2.
@@ -378,6 +378,8 @@ Status: **Complete**. Chapters remain Draft and Phase 5 blockers remain open.
 Completion condition: every authoritative source unit is classified and normalized, semantic supersessions have decision records, and no unresolved `CONF-*` entry remains.
 
 ### Phase 5 — Close implementation blockers
+
+Status: **Complete for the documented baseline**. The [chapter review](implementation/blockers.md#chapter-readiness-review) covers all eleven required chapters. The [grouped deferred review](implementation/worklist/deferred/README.md) follows under [DEC-SCOPE-001](design/decisions/first-compiler-scope.md).
 
 - Complete lexical and syntactic grammars.
 - Specify static and dynamic semantics.
